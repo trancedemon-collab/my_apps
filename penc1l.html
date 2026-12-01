@@ -1,2529 +1,1388 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PENC1L — Plain Text Notes & Local Wi-Fi Sync</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>PENC1L</title>
+<style>
+  :root {
+    --bg-window: #eff0f1;
+    --bg-view: #fcfcfc;
+    --bg-alt: #f5f6f7;
+    --bg-hover: #e3f3fc;
+    --bg-selected: #3daee9;
+    --text-selected: #ffffff;
+    --text-main: #232629;
+    --text-muted: #6c7a89;
+    --border: #bdc3c7;
+    --accent: #3daee9;
+    --accent-hover: #2980b9;
+    --danger: #da4453;
+    --success: #27ae60;
+    --btn-bg: #fcfcfc;
+    --btn-hover: #e8eaed;
+  }
 
-  <!-- Lightweight QR Generator & Scanner Libraries (No UI bloat) -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js" crossorigin="anonymous"></script>
-
-  <style>
-    /* =====================================================================
-       KDE PLASMA BREEZE DESIGN TOKENS (LIGHT & DARK AUTO-ADAPTIVE)
-       Zero animations, zero transitions, zero box-shadows, zero blur filters
-       for instant responsiveness on legacy CPUs & low-RAM devices.
-       ===================================================================== */
+  @media (prefers-color-scheme: dark) {
     :root {
-      --bg-window: #eff0f1;
-      --bg-view: #fcfcfc;
-      --bg-alt: #f5f6f7;
-      --bg-hover: #e3f3fc;
-      --bg-selected: #cde9f9;
-      --bg-header: #e3e5e7;
-      --fg-text: #232629;
-      --fg-muted: #6c737a;
-      --fg-inverse: #ffffff;
+      --bg-window: #232629;
+      --bg-view: #1b1e20;
+      --bg-alt: #2a2e32;
+      --bg-hover: #293843;
+      --bg-selected: #3daee9;
+      --text-selected: #ffffff;
+      --text-main: #eff0f1;
+      --text-muted: #95a5a6;
+      --border: #4d545b;
       --accent: #3daee9;
-      --accent-dark: #2980b9;
-      --border: #bdc3c7;
-      --border-light: #dce0e3;
+      --accent-hover: #56b9ec;
       --danger: #da4453;
-      --danger-bg: #fbeaea;
-      --success: #27ae60;
-      --success-bg: #eafaf1;
-      --warning: #f67400;
-      --radius: 4px;
-      --font-sans: -apple-system, BlinkMacSystemFont, "Noto Sans", "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-      --font-mono: "Noto Sans Mono", "Hack", "DejaVu Sans Mono", "Liberation Mono", Consolas, monospace;
+      --success: #2ecc71;
+      --btn-bg: #31363b;
+      --btn-hover: #3b4045;
     }
+  }
 
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --bg-window: #1b1e20;
-        --bg-view: #232629;
-        --bg-alt: #2a2e32;
-        --bg-hover: #293842;
-        --bg-selected: #1f485e;
-        --bg-header: #2a2e32;
-        --fg-text: #eff0f1;
-        --fg-muted: #9aa1a8;
-        --fg-inverse: #ffffff;
-        --accent: #3daee9;
-        --accent-dark: #1d99f3;
-        --border: #3b4045;
-        --border-light: #31363b;
-        --danger: #da4453;
-        --danger-bg: #3b2326;
-        --success: #2ecc71;
-        --success-bg: #1e3829;
-        --warning: #f67400;
-      }
-    }
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
 
-    /* Reset & Base Layout */
-    *, *::before, *::after {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
+  html, body {
+    height: 100%;
+    width: 100%;
+    overflow: hidden;
+    font-family: "Noto Sans", system-ui, -apple-system, sans-serif;
+    font-size: 15px;
+    background: var(--bg-window);
+    color: var(--text-main);
+  }
 
+  #app {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    width: 100%;
+  }
+
+  .toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 14px;
+    background: var(--bg-window);
+    border-bottom: 1px solid var(--border);
+    min-height: 54px;
+    flex-shrink: 0;
+  }
+
+  .brand {
+    font-weight: 700;
+    font-size: 18px;
+    letter-spacing: 0.5px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .badge {
+    font-size: 12px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    background: var(--bg-alt);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+
+  .badge.connected {
+    border-color: var(--success);
+    color: var(--success);
+  }
+
+  .toolbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  button {
+    background: var(--btn-bg);
+    color: var(--text-main);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 8px 14px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    white-space: nowrap;
+    min-height: 38px;
+  }
+
+  button:hover {
+    background: var(--btn-hover);
+    border-color: var(--accent);
+  }
+
+  button.primary {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+
+  button.primary:hover {
+    background: var(--accent-hover);
+  }
+
+  button.danger {
+    color: var(--danger);
+    border-color: var(--danger);
+  }
+
+  button.danger:hover {
+    background: var(--danger);
+    color: #fff;
+  }
+
+  button.active-tab {
+    background: var(--bg-selected);
+    color: var(--text-selected);
+    border-color: var(--bg-selected);
+  }
+
+  .workspace {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .sidebar {
+    width: 340px;
+    min-width: 290px;
+    max-width: 400px;
+    background: var(--bg-view);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+
+  .sidebar-header {
+    padding: 10px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-alt);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .tab-row, .search-row {
+    display: flex;
+    gap: 8px;
+  }
+
+  .tab-row button {
+    flex: 1;
+  }
+
+  input[type="text"], select, textarea {
+    background: var(--bg-view);
+    color: var(--text-main);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 9px 12px;
+    font-size: 15px;
+    font-family: inherit;
+    outline: none;
+    min-height: 40px;
+  }
+
+  input[type="text"]:focus, select:focus, textarea:focus {
+    border-color: var(--accent);
+  }
+
+  .search-input {
+    flex: 1;
+    width: 100%;
+  }
+
+  .bulk-bar, .trash-bar {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 10px;
+    background: var(--bg-window);
+    border-bottom: 1px solid var(--border);
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .bulk-bar.visible, .trash-bar.visible {
+    display: flex;
+  }
+
+  .note-list {
+    flex: 1;
+    overflow-y: auto;
+    list-style: none;
+  }
+
+  .note-item {
+    padding: 14px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .note-item:hover {
+    background: var(--bg-hover);
+  }
+
+  .note-item.active {
+    background: var(--bg-selected);
+    color: var(--text-selected);
+  }
+
+  .note-item.active .note-meta,
+  .note-item.active .note-desc {
+    color: rgba(255, 255, 255, 0.9);
+  }
+
+  .note-checkbox {
+    margin-top: 3px;
+    width: 22px;
+    height: 22px;
+    display: none;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+
+  .select-mode .note-checkbox {
+    display: block;
+  }
+
+  .note-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .note-title {
+    font-weight: 600;
+    font-size: 16px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-bottom: 4px;
+  }
+
+  .note-desc {
+    font-size: 14px;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-bottom: 4px;
+  }
+
+  .note-meta {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .editor-pane {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-view);
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .editor-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    background: var(--bg-alt);
+    border-bottom: 1px solid var(--border);
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .mobile-back-btn {
+    display: none;
+  }
+
+  .editor-content {
+    flex: 1;
+    padding: 18px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .empty-state {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-muted);
+    text-align: center;
+    padding: 28px;
+    font-size: 16px;
+  }
+
+  .read-title {
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.35;
+    word-break: break-word;
+  }
+
+  .read-desc {
+    font-size: 15px;
+    color: var(--text-muted);
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .read-body {
+    font-family: "Noto Sans Mono", monospace, sans-serif;
+    font-size: 15px;
+    line-height: 1.65;
+    white-space: pre-wrap;
+    word-break: break-word;
+    flex: 1;
+  }
+
+  .edit-title {
+    font-size: 18px;
+    font-weight: 600;
+    width: 100%;
+  }
+
+  .edit-desc {
+    font-size: 15px;
+    width: 100%;
+  }
+
+  .edit-body {
+    flex: 1;
+    width: 100%;
+    resize: none;
+    font-family: "Noto Sans Mono", monospace, sans-serif;
+    font-size: 15px;
+    line-height: 1.65;
+    min-height: 240px;
+  }
+
+  /* Mobile / Portrait View */
+  @media (max-width: 820px), (orientation: portrait) {
     html, body {
-      height: 100%;
-      width: 100%;
-      background-color: var(--bg-window);
-      color: var(--fg-text);
-      font-family: var(--font-sans);
-      font-size: 14px;
-      line-height: 1.45;
-      overflow: hidden;
-      -webkit-text-size-adjust: 100%;
+      font-size: 17px;
     }
 
-    button, input, textarea, select {
-      font-family: inherit;
-      font-size: 14px;
-      color: var(--fg-text);
-      background-color: var(--bg-view);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      outline: none;
-    }
-
-    button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
-      border-color: var(--accent);
-    }
-
-    /* Breeze Flat Buttons */
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      padding: 7px 12px;
-      min-height: 36px;
-      background-color: var(--bg-view);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      color: var(--fg-text);
-      cursor: pointer;
-      font-weight: 500;
-      white-space: nowrap;
-      user-select: none;
-    }
-
-    .btn:hover {
-      border-color: var(--accent);
-      background-color: var(--bg-hover);
-    }
-
-    .btn:active {
-      background-color: var(--bg-selected);
-    }
-
-    .btn:disabled {
-      opacity: 0.48;
-      cursor: not-allowed;
-    }
-
-    .btn-primary {
-      background-color: var(--accent);
-      border-color: var(--accent-dark);
-      color: var(--fg-inverse);
-    }
-
-    .btn-primary:hover {
-      background-color: var(--accent-dark);
-      border-color: var(--accent-dark);
-      color: var(--fg-inverse);
-    }
-
-    .btn-danger {
-      color: var(--danger);
-      border-color: var(--danger);
-      background-color: var(--bg-view);
-    }
-
-    .btn-danger:hover {
-      background-color: var(--danger);
-      color: var(--fg-inverse);
-    }
-
-    .btn-sm {
-      padding: 4px 9px;
-      min-height: 30px;
-      font-size: 13px;
-    }
-
-    .btn-icon {
-      padding: 6px 8px;
-      min-width: 36px;
-    }
-
-    .icon {
-      width: 16px;
-      height: 16px;
-      fill: none;
-      stroke: currentColor;
-      stroke-width: 1.85;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-      flex-shrink: 0;
-    }
-
-    /* =====================================================================
-       APP SHELL & TOP TOOLBAR
-       ===================================================================== */
-    .app-shell {
-      display: flex;
-      flex-direction: column;
-      height: 100%;
-      width: 100%;
-    }
-
-    .topbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 8px 12px;
-      background-color: var(--bg-header);
-      border-bottom: 1px solid var(--border);
-      flex-shrink: 0;
+    .toolbar {
+      padding: 12px 14px;
+      min-height: 62px;
     }
 
     .brand {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-weight: 700;
+      font-size: 20px;
+    }
+
+    .badge {
+      font-size: 13px;
+      padding: 4px 8px;
+    }
+
+    button {
+      min-height: 46px;
+      padding: 10px 16px;
       font-size: 16px;
-      letter-spacing: 0.5px;
+      border-radius: 7px;
     }
 
-    .brand-badge {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 24px;
-      height: 24px;
-      background-color: var(--accent);
-      color: #ffffff;
-      border-radius: var(--radius);
-      font-weight: 800;
-      font-size: 14px;
-    }
-
-    .sync-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 3px 9px;
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      background-color: var(--bg-view);
-      font-size: 12px;
-      color: var(--fg-muted);
-    }
-
-    .sync-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background-color: var(--fg-muted);
-    }
-
-    .sync-dot.online {
-      background-color: var(--success);
-    }
-
-    .topbar-actions {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    /* =====================================================================
-       WORKSPACE: ADAPTIVE DESKTOP (2-PANE) VS PORTRAIT MOBILE (1-PANE)
-       ===================================================================== */
-    .workspace {
-      display: flex;
-      flex: 1;
-      min-height: 0;
-      width: 100%;
-      overflow: hidden;
-    }
-
-    /* Left Sidebar (Note List & Management) */
-    .sidebar {
-      width: 340px;
-      max-width: 100%;
-      display: flex;
-      flex-direction: column;
-      background-color: var(--bg-window);
-      border-right: 1px solid var(--border);
-      flex-shrink: 0;
-      min-height: 0;
-    }
-
-    .sidebar-controls {
-      padding: 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      border-bottom: 1px solid var(--border);
-      background-color: var(--bg-alt);
-    }
-
-    .search-row {
-      display: flex;
-      gap: 6px;
-    }
-
-    .search-input {
-      flex: 1;
-      padding: 7px 10px;
-      min-height: 36px;
-      width: 100%;
-    }
-
-    .tabs-row {
-      display: flex;
-      gap: 4px;
-    }
-
-    .tab-btn {
-      flex: 1;
-      padding: 6px 8px;
-      min-height: 32px;
-      font-size: 13px;
-      font-weight: 600;
-      background-color: var(--bg-view);
-      border: 1px solid var(--border);
-      color: var(--fg-muted);
-      cursor: pointer;
-    }
-
-    .tab-btn.active {
-      background-color: var(--bg-selected);
-      border-color: var(--accent);
-      color: var(--fg-text);
-    }
-
-    .bulk-bar {
-      display: none;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      padding: 8px 10px;
-      background-color: var(--bg-selected);
-      border-bottom: 1px solid var(--accent);
-    }
-
-    .bulk-bar.visible {
-      display: flex;
-    }
-
-    .trash-banner {
-      display: none;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 8px 10px;
-      background-color: var(--danger-bg);
-      border-bottom: 1px solid var(--border);
-      font-size: 12px;
-    }
-
-    .trash-banner.visible {
-      display: flex;
-    }
-
-    .note-list {
-      flex: 1;
-      overflow-y: auto;
-      min-height: 0;
-    }
-
-    .note-item {
-      display: flex;
-      align-items: flex-start;
-      gap: 10px;
-      padding: 11px 12px;
-      border-bottom: 1px solid var(--border-light);
-      background-color: var(--bg-view);
-      cursor: pointer;
-    }
-
-    .note-item:hover {
-      background-color: var(--bg-hover);
-    }
-
-    .note-item.active {
-      background-color: var(--bg-selected);
-      border-left: 3px solid var(--accent);
-      padding-left: 9px;
-    }
-
-    .note-checkbox {
-      width: 18px;
-      height: 18px;
-      margin-top: 2px;
-      cursor: pointer;
-      accent-color: var(--accent);
-      flex-shrink: 0;
-    }
-
-    .note-item-content {
-      flex: 1;
-      min-width: 0;
-    }
-
-    .note-item-title {
-      font-weight: 600;
-      font-size: 14px;
-      color: var(--fg-text);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .note-item-desc {
-      font-size: 12px;
-      color: var(--fg-muted);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      margin-top: 2px;
-    }
-
-    .note-item-meta {
-      font-size: 11px;
-      color: var(--fg-muted);
-      margin-top: 4px;
-    }
-
-    .empty-state {
-      padding: 28px 16px;
-      text-align: center;
-      color: var(--fg-muted);
-      font-size: 13px;
-    }
-
-    /* Right Detail Pane (Reader / Editor) */
-    .detail-pane {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      background-color: var(--bg-view);
-      min-width: 0;
-      min-height: 0;
-    }
-
-    .detail-toolbar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 8px 12px;
-      background-color: var(--bg-alt);
-      border-bottom: 1px solid var(--border);
-      flex-shrink: 0;
-    }
-
-    .detail-toolbar-left, .detail-toolbar-right {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-
-    .mode-badge {
-      font-size: 11px;
-      font-weight: 700;
-      text-transform: uppercase;
-      padding: 3px 7px;
-      border-radius: var(--radius);
-      border: 1px solid var(--border);
-      background-color: var(--bg-window);
-      color: var(--fg-muted);
-    }
-
-    .mode-badge.editing {
-      border-color: var(--accent);
-      background-color: var(--bg-selected);
-      color: var(--fg-text);
-    }
-
-    /* Reading View */
-    .reader-container {
-      flex: 1;
-      overflow-y: auto;
-      padding: 20px 24px;
-      max-width: 860px;
-      width: 100%;
-    }
-
-    .reader-title {
-      font-size: 22px;
-      font-weight: 700;
-      line-height: 1.3;
-      margin-bottom: 6px;
-      word-break: break-word;
-    }
-
-    .reader-desc {
-      font-size: 14px;
-      color: var(--fg-muted);
-      margin-bottom: 10px;
-      word-break: break-word;
-    }
-
-    .reader-meta {
-      font-size: 12px;
-      color: var(--fg-muted);
-      padding-bottom: 12px;
-      margin-bottom: 16px;
-      border-bottom: 1px solid var(--border-light);
-    }
-
-    .reader-body {
-      font-family: var(--font-mono);
-      font-size: 14px;
-      line-height: 1.65;
-      white-space: pre-wrap;
-      word-break: break-word;
-      user-select: text;
-    }
-
-    /* Editing View */
-    .editor-container {
-      flex: 1;
-      display: none;
-      flex-direction: column;
-      padding: 14px 16px;
-      gap: 10px;
-      min-height: 0;
-    }
-
-    .editor-container.active {
-      display: flex;
-    }
-
-    .editor-input-title {
+    input[type="text"], select, textarea {
+      min-height: 46px;
+      padding: 11px 14px;
       font-size: 17px;
-      font-weight: 600;
-      padding: 8px 10px;
+      border-radius: 7px;
+    }
+
+    .sidebar {
       width: 100%;
-    }
-
-    .editor-input-desc {
-      font-size: 13px;
-      padding: 7px 10px;
-      width: 100%;
-    }
-
-    .editor-textarea {
-      flex: 1;
-      width: 100%;
-      padding: 12px;
-      font-family: var(--font-mono);
-      font-size: 14px;
-      line-height: 1.6;
-      resize: none;
-      min-height: 160px;
-    }
-
-    .detail-placeholder {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 24px;
-      text-align: center;
-      color: var(--fg-muted);
-      gap: 12px;
-    }
-
-    /* =====================================================================
-       PORTRAIT / MOBILE RESPONSIVE ADAPTATION
-       Automatically switches to single-pane mobile navigation on narrow or
-       portrait screens, and two-pane desktop layout on landscape/wide screens.
-       ===================================================================== */
-    .mobile-only {
-      display: none;
-    }
-
-    body.is-mobile .sidebar {
-      width: 100%;
+      max-width: 100%;
+      min-width: 100%;
       border-right: none;
     }
 
-    body.is-mobile .detail-pane {
-      display: none;
-      width: 100%;
-    }
-
-    body.is-mobile.mobile-detail-open .sidebar {
-      display: none;
-    }
-
-    body.is-mobile.mobile-detail-open .detail-pane {
-      display: flex;
-    }
-
-    body.is-mobile .mobile-only {
-      display: inline-flex;
-    }
-
-    body.is-mobile .reader-container {
-      padding: 16px;
-    }
-
-    /* =====================================================================
-       BREEZE DIALOG / MODAL OVERLAYS (Settings, Rename, Wi-Fi QR Sync, Toast)
-       ===================================================================== */
-    .modal-backdrop {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background-color: rgba(0, 0, 0, 0.55);
-      align-items: center;
-      justify-content: center;
+    .sidebar-header {
       padding: 12px;
-      z-index: 50;
-    }
-
-    .modal-backdrop.open {
-      display: flex;
-    }
-
-    .modal-box {
-      width: 100%;
-      max-width: 520px;
-      max-height: 92vh;
-      display: flex;
-      flex-direction: column;
-      background-color: var(--bg-window);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      overflow: hidden;
-    }
-
-    .modal-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 10px 14px;
-      background-color: var(--bg-header);
-      border-bottom: 1px solid var(--border);
-      font-weight: 700;
-    }
-
-    .modal-body {
-      padding: 14px;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
       gap: 12px;
     }
 
-    .modal-footer {
-      display: flex;
-      justify-content: flex-end;
-      gap: 8px;
-      padding: 10px 14px;
-      background-color: var(--bg-alt);
-      border-top: 1px solid var(--border);
+    .note-item {
+      padding: 16px 14px;
     }
 
-    .card-panel {
-      padding: 12px;
-      background-color: var(--bg-view);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
+    .note-title {
+      font-size: 18px;
+      margin-bottom: 5px;
     }
 
-    .field-label {
-      display: block;
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--fg-muted);
-      margin-bottom: 4px;
+    .note-desc {
+      font-size: 15px;
+      margin-bottom: 5px;
     }
 
-    .qr-box {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 14px;
-      background-color: #ffffff;
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      min-height: 220px;
-    }
-
-    .qr-box img, .qr-box canvas {
-      max-width: 100%;
-      height: auto;
-    }
-
-    .camera-box {
-      position: relative;
-      width: 100%;
-      background-color: #000000;
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      overflow: hidden;
-    }
-
-    .camera-box video {
-      width: 100%;
-      max-height: 260px;
-      object-fit: cover;
-      display: block;
-    }
-
-    .code-display {
-      font-family: var(--font-mono);
-      font-size: 13px;
-      padding: 8px 10px;
-      background-color: var(--bg-alt);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      word-break: break-all;
-      user-select: all;
-    }
-
-    .status-banner {
-      padding: 8px 10px;
-      border-radius: var(--radius);
-      border: 1px solid var(--border);
-      background-color: var(--bg-alt);
+    .note-meta {
       font-size: 13px;
     }
 
-    .status-banner.success {
-      border-color: var(--success);
-      background-color: var(--success-bg);
-    }
-
-    .status-banner.danger {
-      border-color: var(--danger);
-      background-color: var(--danger-bg);
-    }
-
-    .toast-bar {
+    .editor-pane {
       position: fixed;
-      bottom: 14px;
-      left: 50%;
-      transform: translateX(-50%);
-      padding: 8px 14px;
-      background-color: var(--fg-text);
-      color: var(--bg-view);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      font-size: 13px;
-      font-weight: 500;
-      z-index: 100;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 20;
       display: none;
-      max-width: 92vw;
-      text-align: center;
     }
 
-    .toast-bar.show {
-      display: block;
-    }
-
-    .row-between {
+    .workspace.mobile-note-open .editor-pane {
       display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      flex-wrap: wrap;
     }
 
-    .row-gap {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
+    .mobile-back-btn {
+      display: inline-flex;
+      font-weight: 600;
     }
-  </style>
+
+    .editor-toolbar {
+      padding: 12px;
+      gap: 8px;
+    }
+
+    .editor-content {
+      padding: 16px;
+    }
+
+    .read-title {
+      font-size: 24px;
+    }
+
+    .read-desc {
+      font-size: 16px;
+    }
+
+    .read-body, .edit-body {
+      font-size: 17px;
+      line-height: 1.6;
+    }
+  }
+
+  /* Sync Modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.65);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 12px;
+  }
+
+  .modal-backdrop.open {
+    display: flex;
+  }
+
+  .modal {
+    background: var(--bg-window);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    width: 100%;
+    max-width: 480px;
+    max-height: 94vh;
+    overflow-y: auto;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 10px;
+    font-size: 18px;
+  }
+
+  .qr-box {
+    background: #ffffff;
+    padding: 14px;
+    border-radius: 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 230px;
+  }
+
+  #qrImage {
+    width: 220px;
+    height: 220px;
+    image-rendering: pixelated;
+    display: block;
+  }
+
+  video {
+    width: 100%;
+    max-height: 260px;
+    background: #000;
+    border-radius: 6px;
+    object-fit: cover;
+  }
+
+  .status-box {
+    font-size: 14px;
+    background: var(--bg-view);
+    border: 1px solid var(--border);
+    padding: 10px;
+    border-radius: 6px;
+    word-break: break-word;
+  }
+
+  .row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .hidden {
+    display: none !important;
+  }
+</style>
 </head>
 <body>
-  <div class="app-shell">
-    <!-- ===================================================================
-         TOP APPLICATION BAR
-         =================================================================== -->
-    <header class="topbar">
-      <div class="brand">
-        <span class="brand-badge">1</span>
-        <span>PENC1L</span>
-        <span id="layoutIndicator" class="sync-pill" title="Detected Viewport Mode">Desktop</span>
-      </div>
 
-      <div class="topbar-actions">
-        <button id="btnOpenSync" class="btn btn-sm" title="Local Wi-Fi QR Peer Sync">
-          <svg class="icon" viewBox="0 0 24 24"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
-          <span id="syncBtnLabel">Wi-Fi Sync</span>
-          <span id="syncDot" class="sync-dot"></span>
-        </button>
-
-        <button id="btnOpenSettings" class="btn btn-sm btn-icon" title="Trash Auto-Purge & Backup Settings" aria-label="Settings">
-          <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-        </button>
-      </div>
-    </header>
-
-    <!-- ===================================================================
-         MAIN ADAPTIVE WORKSPACE
-         =================================================================== -->
-    <main class="workspace">
-      <!-- SIDEBAR: NOTES LIST, SEARCH, SELECTION MODE, TRASH -->
-      <section class="sidebar" aria-label="Notes Sidebar">
-        <div class="sidebar-controls">
-          <div class="search-row">
-            <input id="searchInput" class="search-input" type="search" placeholder="Search notes..." aria-label="Search notes" />
-            <button id="btnNewNote" class="btn btn-primary" title="Create New Note">
-              <svg class="icon" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-              <span>New</span>
-            </button>
-          </div>
-
-          <div class="row-between">
-            <div class="tabs-row" style="flex:1;">
-              <button id="tabNotes" class="tab-btn active">Notes (<span id="countNotes">0</span>)</button>
-              <button id="tabTrash" class="tab-btn">Trash (<span id="countTrash">0</span>)</button>
-            </div>
-            <button id="btnToggleSelect" class="btn btn-sm" title="Toggle Multiple Selection Mode">Select</button>
-          </div>
-        </div>
-
-        <!-- Bulk Action Toolbar -->
-        <div id="bulkBar" class="bulk-bar">
-          <div class="row-gap">
-            <button id="btnSelectAll" class="btn btn-sm">All</button>
-            <button id="btnSelectNone" class="btn btn-sm">None</button>
-            <span id="selectedCountLabel" style="font-size:12px;font-weight:600;">0 selected</span>
-          </div>
-          <div class="row-gap">
-            <button id="btnBulkRestore" class="btn btn-sm" style="display:none;">Restore</button>
-            <button id="btnBulkTrash" class="btn btn-sm btn-danger">Delete</button>
-          </div>
-        </div>
-
-        <!-- Trash Info & Empty Trash Bar -->
-        <div id="trashBanner" class="trash-banner">
-          <span id="trashPolicyText">Auto-purge: 7 days</span>
-          <button id="btnEmptyTrash" class="btn btn-sm btn-danger">Empty Trash</button>
-        </div>
-
-        <!-- Scrollable Notes List -->
-        <div id="noteList" class="note-list" role="list"></div>
-      </section>
-
-      <!-- DETAIL PANE: READER MODE & EDITING MODE -->
-      <section class="detail-pane" aria-label="Note Content">
-        <!-- Empty State Placeholder when no note is open -->
-        <div id="detailPlaceholder" class="detail-placeholder">
-          <svg class="icon" style="width:40px;height:40px;opacity:0.5;" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-          <div>Select a note from the list or create a new plain-text note.</div>
-          <button id="btnPlaceholderNew" class="btn btn-primary">+ Create New Note</button>
-        </div>
-
-        <!-- Active Note Toolbar & Views -->
-        <div id="detailActive" style="display:none; flex-direction:column; flex:1; min-height:0;">
-          <div class="detail-toolbar">
-            <div class="detail-toolbar-left">
-              <button id="btnMobileBack" class="btn btn-sm mobile-only">
-                <svg class="icon" viewBox="0 0 24 24"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
-                <span>Back</span>
-              </button>
-              <span id="modeBadge" class="mode-badge">Reading Mode</span>
-            </div>
-
-            <div class="detail-toolbar-right">
-              <!-- Reading Mode Buttons -->
-              <button id="btnEnterEdit" class="btn btn-sm btn-primary">
-                <svg class="icon" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-                <span>Edit</span>
-              </button>
-
-              <!-- Editing Mode Buttons -->
-              <button id="btnSaveEdit" class="btn btn-sm btn-primary" style="display:none;">
-                <svg class="icon" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
-                <span>Done</span>
-              </button>
-              <button id="btnCancelEdit" class="btn btn-sm" style="display:none;">Cancel</button>
-
-              <!-- Common Note Actions -->
-              <button id="btnRenameNote" class="btn btn-sm" title="Rename Note">Rename</button>
-              <button id="btnRestoreNote" class="btn btn-sm" style="display:none;">Restore</button>
-              <button id="btnDeleteNote" class="btn btn-sm btn-danger" title="Delete Note">Delete</button>
-            </div>
-          </div>
-
-          <!-- READING MODE CONTAINER (Default on Note Open) -->
-          <div id="readerView" class="reader-container">
-            <h1 id="readerTitle" class="reader-title"></h1>
-            <div id="readerDesc" class="reader-desc"></div>
-            <div id="readerMeta" class="reader-meta"></div>
-            <div id="readerBody" class="reader-body"></div>
-          </div>
-
-          <!-- EDITING MODE CONTAINER (Opened only when Edit is clicked) -->
-          <div id="editorView" class="editor-container">
-            <div>
-              <label class="field-label" for="editTitleInput">Title</label>
-              <input id="editTitleInput" class="editor-input-title" type="text" placeholder="Note title..." />
-            </div>
-            <div>
-              <label class="field-label" for="editDescInput">Short Description (Optional)</label>
-              <input id="editDescInput" class="editor-input-desc" type="text" placeholder="Brief summary or tag..." />
-            </div>
-            <div style="display:flex; flex-direction:column; flex:1; min-height:0;">
-              <label class="field-label" for="editBodyInput">Plain Text Body</label>
-              <textarea id="editBodyInput" class="editor-textarea" placeholder="Write plain text note here..."></textarea>
-            </div>
-          </div>
-        </div>
-      </section>
-    </main>
-  </div>
-
-  <!-- ===================================================================
-       MODAL 1: RENAME NOTE DIALOG
-       =================================================================== -->
-  <div id="renameModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="renameModalTitle">
-    <div class="modal-box" style="max-width:400px;">
-      <div class="modal-header">
-        <span id="renameModalTitle">Rename Note</span>
-        <button class="btn btn-sm btn-icon" data-close-modal="renameModal">✕</button>
-      </div>
-      <div class="modal-body">
-        <div>
-          <label class="field-label" for="renameTitleInput">New Title</label>
-          <input id="renameTitleInput" class="search-input" type="text" />
-        </div>
-        <div>
-          <label class="field-label" for="renameDescInput">Description</label>
-          <input id="renameDescInput" class="search-input" type="text" />
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button class="btn" data-close-modal="renameModal">Cancel</button>
-        <button id="btnConfirmRename" class="btn btn-primary">Save Name</button>
-      </div>
+<div id="app">
+  <div class="toolbar">
+    <div class="brand">
+      <span>PENC1L</span>
+      <span id="syncStatus" class="badge">Offline</span>
+    </div>
+    <div class="toolbar-actions">
+      <button id="btnNewNote" class="primary">+ New</button>
+      <button id="btnSync">Sync</button>
     </div>
   </div>
 
-  <!-- ===================================================================
-       MODAL 2: CONFIRMATION DIALOG (Replaces browser confirm/alert)
-       =================================================================== -->
-  <div id="confirmModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
-    <div class="modal-box" style="max-width:400px;">
-      <div class="modal-header">
-        <span id="confirmModalTitle">Confirm Action</span>
-        <button class="btn btn-sm btn-icon" data-close-modal="confirmModal">✕</button>
+  <div id="workspace" class="workspace">
+    <div class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="tab-row">
+          <button id="tabNotes" class="active-tab">Notes (<span id="countNotes">0</span>)</button>
+          <button id="tabTrash">Trash (<span id="countTrash">0</span>)</button>
+        </div>
+        <div class="search-row">
+          <input type="text" id="searchInput" class="search-input" placeholder="Search notes...">
+          <button id="btnSelectMode">Select</button>
+        </div>
       </div>
-      <div class="modal-body">
-        <p id="confirmModalMessage"></p>
-      </div>
-      <div class="modal-footer">
-        <button class="btn" data-close-modal="confirmModal">Cancel</button>
-        <button id="btnConfirmProceed" class="btn btn-danger">Confirm</button>
-      </div>
-    </div>
-  </div>
 
-  <!-- ===================================================================
-       MODAL 3: SETTINGS (TRASH AUTO-PURGE, AUTO-SYNC TIMER, JSON BACKUP)
-       =================================================================== -->
-  <div id="settingsModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
-    <div class="modal-box">
-      <div class="modal-header">
-        <span id="settingsModalTitle">PENC1L Settings</span>
-        <button class="btn btn-sm btn-icon" data-close-modal="settingsModal">✕</button>
+      <div id="bulkBar" class="bulk-bar">
+        <div class="row">
+          <button id="btnSelectAll">All</button>
+          <button id="btnSelectNone">None</button>
+        </div>
+        <div class="row" id="bulkNotesActions">
+          <button id="btnBulkTrash" class="danger">Trash Selected</button>
+        </div>
+        <div class="row hidden" id="bulkTrashActions">
+          <button id="btnBulkRestore">Restore</button>
+          <button id="btnBulkPermDelete" class="danger">Delete Forever</button>
+        </div>
       </div>
-      <div class="modal-body">
-        <div class="card-panel">
-          <div style="font-weight:700;">Trash Auto-Purge Policy</div>
-          <p style="font-size:13px; color:var(--fg-muted);">
-            Automatically and permanently erase notes in Trash after the selected timeframe:
-          </p>
-          <select id="trashPurgeSelect" class="search-input">
-            <option value="1">After 1 Day</option>
-            <option value="3">After 3 Days</option>
-            <option value="7">After 7 Days (Default)</option>
-            <option value="14">After 14 Days</option>
-            <option value="30">After 30 Days</option>
-            <option value="0">Never (Manual Empty Only)</option>
+
+      <div id="trashBar" class="trash-bar">
+        <div class="row">
+          <span>Auto-purge:</span>
+          <select id="autoPurgeSelect">
+            <option value="0">Never</option>
+            <option value="1">1 Day</option>
+            <option value="7" selected>7 Days</option>
+            <option value="30">30 Days</option>
           </select>
         </div>
+        <button id="btnEmptyTrash" class="danger">Empty Trash</button>
+      </div>
 
-        <div class="card-panel">
-          <div style="font-weight:700;">Live Wi-Fi Auto-Sync Interval</div>
-          <p style="font-size:13px; color:var(--fg-muted);">
-            When two devices are linked over Wi-Fi, automatically synchronize changes every:
-          </p>
-          <select id="autoSyncSelect" class="search-input">
-            <option value="0">Manual Only (Sync Button)</option>
-            <option value="60000">Every 1 Minute</option>
-            <option value="300000">Every 5 Minutes</option>
-            <option value="600000">Every 10 Minutes</option>
-            <option value="1800000">Every 30 Minutes</option>
-            <option value="3600000">Every 1 Hour</option>
-          </select>
+      <ul id="noteList" class="note-list"></ul>
+    </div>
+
+    <div class="editor-pane" id="editorPane">
+      <div id="editorToolbar" class="editor-toolbar hidden">
+        <div class="row">
+          <button id="btnMobileBack" class="mobile-back-btn">← Back</button>
+          <button id="btnToggleEdit" class="primary">Edit</button>
+          <button id="btnRenameNote">Rename</button>
         </div>
-
-        <div class="card-panel">
-          <div style="font-weight:700;">Offline Plain-JSON Backup</div>
-          <p style="font-size:13px; color:var(--fg-muted);">
-            Export or import all notes as a single portable file.
-          </p>
-          <div class="row-gap">
-            <button id="btnExportJson" class="btn">Export JSON</button>
-            <button id="btnImportJsonTrigger" class="btn">Import JSON</button>
-            <input id="importJsonFile" type="file" accept=".json,application/json" style="display:none;" />
-          </div>
+        <div class="row">
+          <button id="btnRestoreNote" class="hidden">Restore</button>
+          <button id="btnDeleteNote" class="danger">Delete</button>
         </div>
       </div>
-      <div class="modal-footer">
-        <button class="btn btn-primary" data-close-modal="settingsModal">Close</button>
+
+      <div id="emptyState" class="empty-state">
+        Select a note or tap <strong>+ New</strong> to create one.
+      </div>
+
+      <div id="readerView" class="editor-content hidden">
+        <div id="readTitle" class="read-title"></div>
+        <div id="readDesc" class="read-desc"></div>
+        <div id="readBody" class="read-body"></div>
+      </div>
+
+      <div id="editView" class="editor-content hidden">
+        <input type="text" id="editTitle" class="edit-title" placeholder="Note Title">
+        <input type="text" id="editDesc" class="edit-desc" placeholder="Short description (optional)">
+        <textarea id="editBody" class="edit-body" placeholder="Write plain text here..."></textarea>
       </div>
     </div>
   </div>
+</div>
 
-  <!-- ===================================================================
-       MODAL 4: LOCAL WI-FI PEER-TO-PEER QR SYNC (NO CLOUD)
-       =================================================================== -->
-  <div id="syncModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="syncModalTitle">
-    <div class="modal-box" style="max-width:560px;">
-      <div class="modal-header">
-        <span id="syncModalTitle">Local Wi-Fi Direct QR Sync (No Cloud)</span>
-        <button class="btn btn-sm btn-icon" data-close-modal="syncModal">✕</button>
+<!-- Sync Modal -->
+<div id="syncModal" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-header">
+      <strong>Wi-Fi Bridge Sync</strong>
+      <button id="btnCloseSync">Close</button>
+    </div>
+
+    <div class="row">
+      <button id="btnModeDesktop" class="primary" style="flex:1">1. Desktop QR</button>
+      <button id="btnModePhone" style="flex:1">2. Phone Scan</button>
+    </div>
+
+    <!-- Desktop Section -->
+    <div id="desktopSection" class="hidden" style="display:flex; flex-direction:column; gap:12px;">
+      <p style="font-size:14px; color:var(--text-muted);">
+        Run <code>python3 penc1l_sync.py</code> on Fedora, then scan this QR code once with your phone:
+      </p>
+      <div class="qr-box">
+        <div id="qrStatusText" style="color:#333; font-size:14px; text-align:center;">Connecting to local Python bridge...</div>
+        <img id="qrImage" class="hidden" alt="Sync QR Code">
       </div>
-      <div class="modal-body">
-        <!-- Live Connection Status -->
-        <div id="syncStatusBanner" class="status-banner">
-          Status: <strong>Not Connected</strong> — Choose Computer (Generate QR) or Phone (Scan QR).
-        </div>
+      <div id="desktopInfoBox" class="status-box hidden"></div>
+    </div>
 
-        <!-- Active Peer Controls (Shown when connected) -->
-        <div id="connectedControls" class="card-panel" style="display:none;">
-          <div class="row-between">
-            <div>
-              <div style="font-weight:700; color:var(--success);">Direct Wi-Fi Link Active</div>
-              <div id="lastSyncTimeText" style="font-size:12px; color:var(--fg-muted);">Last synced: Just now</div>
-            </div>
-            <div class="row-gap">
-              <button id="btnSyncNow" class="btn btn-primary">Sync Now</button>
-              <button id="btnDisconnectPeer" class="btn btn-danger">Disconnect</button>
-            </div>
-          </div>
-        </div>
+    <!-- Phone Scanner Section -->
+    <div id="phoneSection" class="hidden" style="display:flex; flex-direction:column; gap:12px;">
+      <p id="scanHintText" style="font-size:15px; color:var(--text-muted);">
+        Point your phone camera at the QR code on your computer screen:
+      </p>
+      <video id="qrVideo" playsinline></video>
+      <div id="phonePairedBox" class="status-box hidden"></div>
+    </div>
 
-        <!-- Role Selector Tabs -->
-        <div id="syncSetupArea" style="display:flex; flex-direction:column; gap:12px;">
-          <div class="tabs-row">
-            <button id="tabSyncHost" class="tab-btn active">1. Computer (Generate QR)</button>
-            <button id="tabSyncClient" class="tab-btn">2. Phone (Scan QR)</button>
-          </div>
-
-          <!-- HOST PANEL (DESKTOP WITHOUT CAMERA) -->
-          <div id="hostSyncPanel" class="card-panel">
-            <div style="font-weight:700;">Step A: Display QR Ticket on Computer</div>
-            <p style="font-size:12px; color:var(--fg-muted);">
-              Generates a local Wi-Fi WebRTC session ticket. No webcam required on this computer.
-            </p>
-            <div class="row-gap">
-              <button id="btnGenerateHostQr" class="btn btn-primary">Generate Wi-Fi QR Code</button>
-              <button id="btnCopyHostTicket" class="btn btn-sm" style="display:none;">Copy Ticket Text</button>
-            </div>
-
-            <div id="hostQrContainer" class="qr-box" style="display:none;">
-              <div id="hostQrCanvas"></div>
-            </div>
-
-            <div id="hostReplySection" style="display:none; flex-direction:column; gap:8px; border-top:1px solid var(--border-light); padding-top:10px;">
-              <label class="field-label" for="hostReplyInput">Step B: Enter Reply Code from Phone</label>
-              <p style="font-size:12px; color:var(--fg-muted);">
-                After scanning the QR code above with your phone, enter or paste the compact reply code shown on your phone screen:
-              </p>
-              <div class="row-gap">
-                <input id="hostReplyInput" class="search-input" type="text" placeholder="Paste phone reply code here..." style="font-family:var(--font-mono);" />
-                <button id="btnAcceptReply" class="btn btn-primary">Connect &amp; Sync</button>
-              </div>
-            </div>
-          </div>
-
-          <!-- CLIENT PANEL (PHONE WITH CAMERA) -->
-          <div id="clientSyncPanel" class="card-panel" style="display:none;">
-            <div style="font-weight:700;">Step A: Scan Computer's QR Code</div>
-            <p style="font-size:12px; color:var(--fg-muted);">
-              Point your phone camera at the QR code on your computer monitor.
-            </p>
-            <div class="row-gap">
-              <button id="btnStartCamera" class="btn btn-primary">Open Camera Scanner</button>
-              <button id="btnStopCamera" class="btn btn-sm" style="display:none;">Stop Camera</button>
-            </div>
-
-            <div id="cameraContainer" class="camera-box" style="display:none;">
-              <video id="qrVideo" playsinline muted></video>
-              <canvas id="qrScanCanvas" style="display:none;"></canvas>
-            </div>
-
-            <!-- Fallback manual paste if camera permission is blocked -->
-            <details style="font-size:12px; color:var(--fg-muted);">
-              <summary style="cursor:pointer;">Or paste ticket text manually</summary>
-              <div class="row-gap" style="margin-top:6px;">
-                <input id="manualTicketInput" class="search-input" type="text" placeholder="Paste ticket text..." />
-                <button id="btnProcessManualTicket" class="btn btn-sm">Load</button>
-              </div>
-            </details>
-
-            <!-- Generated Reply Code for Computer -->
-            <div id="clientReplySection" style="display:none; flex-direction:column; gap:8px; border-top:1px solid var(--border-light); padding-top:10px;">
-              <div style="font-weight:700; color:var(--success);">QR Scanned! Step B: Enter this Reply Code on Computer</div>
-              <div id="clientReplyCodeBox" class="code-display"></div>
-              <div class="row-gap">
-                <button id="btnCopyClientReply" class="btn btn-primary btn-sm">Copy Reply Code</button>
-                <span style="font-size:12px; color:var(--fg-muted);">Once entered on PC, two-way sync starts automatically.</span>
-              </div>
-            </div>
-          </div>
-        </div>
+    <!-- Active Sync Controls -->
+    <div id="syncControls" class="hidden" style="display:flex; flex-direction:column; gap:12px; border-top:1px solid var(--border); padding-top:12px;">
+      <div class="row" style="justify-content:space-between;">
+        <span id="syncFeedback" style="color:var(--success); font-weight:700;">● Bridge Ready</span>
+        <button id="btnSyncNow" class="primary">Sync Now</button>
       </div>
-      <div class="modal-footer">
-        <button class="btn" data-close-modal="syncModal">Close</button>
+      <div class="row" style="justify-content:space-between;">
+        <label for="autoSyncInterval">Auto-sync timer:</label>
+        <select id="autoSyncInterval">
+          <option value="0">Manual only</option>
+          <option value="60000">Every 1 min</option>
+          <option value="300000" selected>Every 5 min</option>
+          <option value="600000">Every 10 min</option>
+          <option value="3600000">Every 1 hour</option>
+        </select>
       </div>
     </div>
   </div>
+</div>
 
-  <!-- Toast Notification -->
-  <div id="toastBar" class="toast-bar" role="status"></div>
+<script>
+/* Self-Contained QR Encoder (Versions 1-10, ECC Level L) */
+const MiniQR = (() => {
+  const EC_L = [
+    null,
+    [19,7,1],[34,10,1],[55,15,1],[80,20,1],[108,26,1],
+    [136,18,2],[156,20,2],[194,24,2],[232,30,2],[274,18,4]
+  ];
+  const ALIGN = [[],[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50]];
+  const GF_EXP = new Uint8Array(512), GF_LOG = new Uint8Array(256);
+  for (let i = 0, x = 1; i < 255; i++) {
+    GF_EXP[i] = x; GF_LOG[x] = i;
+    x <<= 1; if (x & 256) x ^= 285;
+  }
+  for (let i = 255; i < 512; i++) GF_EXP[i] = GF_EXP[i - 255];
 
-  <!-- ===================================================================
-       APPLICATION JAVASCRIPT (SINGLE-FILE, ZERO EXTERNAL FRAMEWORK)
-       =================================================================== -->
-  <script>
-    (function () {
-      "use strict";
-
-      /* -----------------------------------------------------------------
-         1. STATE & CONSTANTS
-         ----------------------------------------------------------------- */
-      const DB_NAME = "penc1l_offline_db";
-      const DB_VERSION = 1;
-      const STORE_NOTES = "notes";
-      const LS_FALLBACK_KEY = "penc1l_notes_fallback_v1";
-      const LS_SETTINGS_KEY = "penc1l_settings_v1";
-
-      let db = null;
-      let notes = []; // Array of { id, title, description, body, updatedAt, trashedAt, deleted }
-      let activeNoteId = null;
-      let currentTab = "notes"; // "notes" | "trash"
-      let selectionMode = false;
-      let selectedIds = new Set();
-      let isEditing = false;
-      let searchQuery = "";
-      let pendingConfirmCallback = null;
-
-      let settings = {
-        trashPurgeDays: 7, // 0 = never
-        autoSyncMs: 0      // 0 = manual only
-      };
-
-      /* WebRTC Peer-to-Peer Sync State */
-      let peerConnection = null;
-      let dataChannel = null;
-      let isPeerConnected = false;
-      let autoSyncTimerId = null;
-      let cameraStream = null;
-      let scanAnimationFrame = null;
-
-      /* -----------------------------------------------------------------
-         2. DOM ELEMENT REFERENCES
-         ----------------------------------------------------------------- */
-      const el = {
-        layoutIndicator: document.getElementById("layoutIndicator"),
-        searchInput: document.getElementById("searchInput"),
-        btnNewNote: document.getElementById("btnNewNote"),
-        btnPlaceholderNew: document.getElementById("btnPlaceholderNew"),
-        tabNotes: document.getElementById("tabNotes"),
-        tabTrash: document.getElementById("tabTrash"),
-        countNotes: document.getElementById("countNotes"),
-        countTrash: document.getElementById("countTrash"),
-        btnToggleSelect: document.getElementById("btnToggleSelect"),
-        bulkBar: document.getElementById("bulkBar"),
-        btnSelectAll: document.getElementById("btnSelectAll"),
-        btnSelectNone: document.getElementById("btnSelectNone"),
-        selectedCountLabel: document.getElementById("selectedCountLabel"),
-        btnBulkRestore: document.getElementById("btnBulkRestore"),
-        btnBulkTrash: document.getElementById("btnBulkTrash"),
-        trashBanner: document.getElementById("trashBanner"),
-        trashPolicyText: document.getElementById("trashPolicyText"),
-        btnEmptyTrash: document.getElementById("btnEmptyTrash"),
-        noteList: document.getElementById("noteList"),
-
-        detailPlaceholder: document.getElementById("detailPlaceholder"),
-        detailActive: document.getElementById("detailActive"),
-        btnMobileBack: document.getElementById("btnMobileBack"),
-        modeBadge: document.getElementById("modeBadge"),
-        btnEnterEdit: document.getElementById("btnEnterEdit"),
-        btnSaveEdit: document.getElementById("btnSaveEdit"),
-        btnCancelEdit: document.getElementById("btnCancelEdit"),
-        btnRenameNote: document.getElementById("btnRenameNote"),
-        btnRestoreNote: document.getElementById("btnRestoreNote"),
-        btnDeleteNote: document.getElementById("btnDeleteNote"),
-
-        readerView: document.getElementById("readerView"),
-        readerTitle: document.getElementById("readerTitle"),
-        readerDesc: document.getElementById("readerDesc"),
-        readerMeta: document.getElementById("readerMeta"),
-        readerBody: document.getElementById("readerBody"),
-
-        editorView: document.getElementById("editorView"),
-        editTitleInput: document.getElementById("editTitleInput"),
-        editDescInput: document.getElementById("editDescInput"),
-        editBodyInput: document.getElementById("editBodyInput"),
-
-        renameModal: document.getElementById("renameModal"),
-        renameTitleInput: document.getElementById("renameTitleInput"),
-        renameDescInput: document.getElementById("renameDescInput"),
-        btnConfirmRename: document.getElementById("btnConfirmRename"),
-
-        confirmModal: document.getElementById("confirmModal"),
-        confirmModalTitle: document.getElementById("confirmModalTitle"),
-        confirmModalMessage: document.getElementById("confirmModalMessage"),
-        btnConfirmProceed: document.getElementById("btnConfirmProceed"),
-
-        btnOpenSettings: document.getElementById("btnOpenSettings"),
-        settingsModal: document.getElementById("settingsModal"),
-        trashPurgeSelect: document.getElementById("trashPurgeSelect"),
-        autoSyncSelect: document.getElementById("autoSyncSelect"),
-        btnExportJson: document.getElementById("btnExportJson"),
-        btnImportJsonTrigger: document.getElementById("btnImportJsonTrigger"),
-        importJsonFile: document.getElementById("importJsonFile"),
-
-        btnOpenSync: document.getElementById("btnOpenSync"),
-        syncBtnLabel: document.getElementById("syncBtnLabel"),
-        syncDot: document.getElementById("syncDot"),
-        syncModal: document.getElementById("syncModal"),
-        syncStatusBanner: document.getElementById("syncStatusBanner"),
-        connectedControls: document.getElementById("connectedControls"),
-        lastSyncTimeText: document.getElementById("lastSyncTimeText"),
-        btnSyncNow: document.getElementById("btnSyncNow"),
-        btnDisconnectPeer: document.getElementById("btnDisconnectPeer"),
-        syncSetupArea: document.getElementById("syncSetupArea"),
-        tabSyncHost: document.getElementById("tabSyncHost"),
-        tabSyncClient: document.getElementById("tabSyncClient"),
-        hostSyncPanel: document.getElementById("hostSyncPanel"),
-        clientSyncPanel: document.getElementById("clientSyncPanel"),
-        btnGenerateHostQr: document.getElementById("btnGenerateHostQr"),
-        btnCopyHostTicket: document.getElementById("btnCopyHostTicket"),
-        hostQrContainer: document.getElementById("hostQrContainer"),
-        hostQrCanvas: document.getElementById("hostQrCanvas"),
-        hostReplySection: document.getElementById("hostReplySection"),
-        hostReplyInput: document.getElementById("hostReplyInput"),
-        btnAcceptReply: document.getElementById("btnAcceptReply"),
-
-        btnStartCamera: document.getElementById("btnStartCamera"),
-        btnStopCamera: document.getElementById("btnStopCamera"),
-        cameraContainer: document.getElementById("cameraContainer"),
-        qrVideo: document.getElementById("qrVideo"),
-        qrScanCanvas: document.getElementById("qrScanCanvas"),
-        manualTicketInput: document.getElementById("manualTicketInput"),
-        btnProcessManualTicket: document.getElementById("btnProcessManualTicket"),
-        clientReplySection: document.getElementById("clientReplySection"),
-        clientReplyCodeBox: document.getElementById("clientReplyCodeBox"),
-        btnCopyClientReply: document.getElementById("btnCopyClientReply"),
-
-        toastBar: document.getElementById("toastBar")
-      };
-
-      /* -----------------------------------------------------------------
-         3. UTILITY FUNCTIONS
-         ----------------------------------------------------------------- */
-      function generateId() {
-        return Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
+  function gfMul(a, b) { return (a && b) ? GF_EXP[GF_LOG[a] + GF_LOG[b]] : 0; }
+  function rsGen(deg) {
+    let p = [1];
+    for (let i = 0; i < deg; i++) {
+      const next = new Array(p.length + 1).fill(0);
+      for (let j = 0; j < p.length; j++) {
+        next[j] ^= p[j];
+        next[j + 1] ^= gfMul(p[j], GF_EXP[i]);
       }
+      p = next;
+    }
+    return p;
+  }
+  function rsEncode(data, ecLen) {
+    const gen = rsGen(ecLen);
+    const res = new Uint8Array(data.length + ecLen);
+    res.set(data);
+    for (let i = 0; i < data.length; i++) {
+      const c = res[i];
+      if (c) for (let j = 1; j < gen.length; j++) res[i + j] ^= gfMul(gen[j], c);
+    }
+    return res.slice(data.length);
+  }
 
-      function formatDate(ts) {
-        if (!ts) return "";
-        const d = new Date(ts);
-        return d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) +
-               " " + d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+  function toDataURL(text) {
+    const bytes = new TextEncoder().encode(text);
+    let ver = 1;
+    while (ver < EC_L.length && EC_L[ver][0] - 3 < bytes.length) ver++;
+    if (ver >= EC_L.length) throw new Error('Payload too large');
+
+    const [totalData, ecPerBlock, blocks] = EC_L[ver];
+    const size = 17 + ver * 4;
+    const bits = [];
+    const push = (v, n) => { for (let i = n - 1; i >= 0; i--) bits.push((v >> i) & 1); };
+
+    push(4, 4);
+    push(bytes.length, ver < 10 ? 8 : 16);
+    bytes.forEach(b => push(b, 8));
+    push(0, Math.min(4, totalData * 8 - bits.length));
+    while (bits.length % 8) bits.push(0);
+
+    const codewords = [];
+    for (let i = 0; i < bits.length; i += 8) {
+      let b = 0;
+      for (let j = 0; j < 8; j++) b = (b << 1) | bits[i + j];
+      codewords.push(b);
+    }
+    const pads = [0xec, 0x11];
+    for (let i = 0; codewords.length < totalData; i++) codewords.push(pads[i % 2]);
+
+    const shortBlockLen = Math.floor(totalData / blocks);
+    const longBlocks = totalData % blocks;
+    const dataBlocks = [], ecBlocks = [];
+    let offset = 0;
+    for (let b = 0; b < blocks; b++) {
+      const len = shortBlockLen + (b >= blocks - longBlocks ? 1 : 0);
+      const slice = codewords.slice(offset, offset + len);
+      offset += len;
+      dataBlocks.push(slice);
+      ecBlocks.push(rsEncode(slice, ecPerBlock));
+    }
+
+    const finalStream = [];
+    const maxDataLen = shortBlockLen + (longBlocks ? 1 : 0);
+    for (let i = 0; i < maxDataLen; i++)
+      for (let b = 0; b < blocks; b++) if (i < dataBlocks[b].length) finalStream.push(dataBlocks[b][i]);
+    for (let i = 0; i < ecPerBlock; i++)
+      for (let b = 0; b < blocks; b++) finalStream.push(ecBlocks[b][i]);
+
+    const grid = Array.from({ length: size }, () => new Int8Array(size).fill(-1));
+    const fixed = Array.from({ length: size }, () => new Uint8Array(size));
+    const setMod = (r, c, v, isFixed = true) => {
+      if (r >= 0 && r < size && c >= 0 && c < size) {
+        grid[r][c] = v ? 1 : 0;
+        if (isFixed) fixed[r][c] = 1;
       }
+    };
 
-      let toastTimer = null;
-      function showToast(msg) {
-        el.toastBar.textContent = msg;
-        el.toastBar.classList.add("show");
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => el.toastBar.classList.remove("show"), 2600);
-      }
-
-      function copyTextToClipboard(text) {
-        const ta = document.createElement("textarea");
-        ta.value = text;
-        ta.style.position = "fixed";
-        ta.style.opacity = "0";
-        document.body.appendChild(ta);
-        ta.select();
-        try {
-          document.execCommand("copy");
-          showToast("Copied to clipboard");
-        } catch (e) {
-          showToast("Unable to copy automatically");
+    const finder = (r, c) => {
+      for (let dr = -1; dr <= 7; dr++)
+        for (let dc = -1; dc <= 7; dc++) {
+          const on = dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6 &&
+            (dr === 0 || dr === 6 || dc === 0 || dc === 6 || (dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4));
+          setMod(r + dr, c + dc, on ? 1 : 0);
         }
-        document.body.removeChild(ta);
+    };
+    finder(0, 0); finder(0, size - 7); finder(size - 7, 0);
+
+    const ap = ALIGN[ver];
+    for (let i = 0; i < ap.length; i++)
+      for (let j = 0; j < ap.length; j++) {
+        if ((i === 0 && j === 0) || (i === 0 && j === ap.length - 1) || (i === ap.length - 1 && j === 0)) continue;
+        for (let dr = -2; dr <= 2; dr++)
+          for (let dc = -2; dc <= 2; dc++)
+            setMod(ap[i] + dr, ap[j] + dc, Math.max(Math.abs(dr), Math.abs(dc)) !== 1 ? 1 : 0);
       }
 
-      function openConfirmDialog(title, message, onConfirm) {
-        el.confirmModalTitle.textContent = title;
-        el.confirmModalMessage.textContent = message;
-        pendingConfirmCallback = onConfirm;
-        el.confirmModal.classList.add("open");
+    for (let i = 8; i < size - 8; i++) {
+      setMod(6, i, i % 2 === 0 ? 1 : 0);
+      setMod(i, 6, i % 2 === 0 ? 1 : 0);
+    }
+    setMod(size - 8, 8, 1);
+
+    if (ver >= 7) {
+      const vbits = [0,0,0,0,0,0,0,0x07c94,0x085bc,0x09a99,0x0a4d3][ver];
+      for (let i = 0; i < 18; i++) {
+        const bit = (vbits >> i) & 1;
+        setMod(Math.floor(i / 3), size - 11 + (i % 3), bit);
+        setMod(size - 11 + (i % 3), Math.floor(i / 3), bit);
       }
+    }
 
-      /* -----------------------------------------------------------------
-         4. VIEWPORT & ORIENTATION DETECTION (DESKTOP VS PORTRAIT PHONE)
-         ----------------------------------------------------------------- */
-      function updateAdaptiveLayout() {
-        const w = window.innerWidth;
-        const h = window.innerHeight;
-        const isPortrait = h > w;
-        const isMobile = w <= 768 || (isPortrait && w < 900);
+    for (let i = 0; i < 9; i++) {
+      if (i !== 6) { fixed[8][i] = 1; fixed[i][8] = 1; }
+    }
+    for (let i = 0; i < 8; i++) {
+      fixed[8][size - 1 - i] = 1;
+      fixed[size - 1 - i][8] = 1;
+    }
 
-        if (isMobile) {
-          document.body.classList.add("is-mobile");
-          el.layoutIndicator.textContent = isPortrait ? "Portrait" : "Mobile";
-        } else {
-          document.body.classList.remove("is-mobile");
-          document.body.classList.remove("mobile-detail-open");
-          el.layoutIndicator.textContent = "Desktop";
-        }
-      }
-
-      window.addEventListener("resize", updateAdaptiveLayout);
-      window.addEventListener("orientationchange", updateAdaptiveLayout);
-
-      /* -----------------------------------------------------------------
-         5. STORAGE ENGINE (INDEXEDDB WITH LOCALSTORAGE FALLBACK)
-         ----------------------------------------------------------------- */
-      function loadSettings() {
-        try {
-          const raw = localStorage.getItem(LS_SETTINGS_KEY);
-          if (raw) {
-            const parsed = JSON.parse(raw);
-            settings = Object.assign(settings, parsed);
-          }
-        } catch (e) {}
-        el.trashPurgeSelect.value = String(settings.trashPurgeDays);
-        el.autoSyncSelect.value = String(settings.autoSyncMs);
-      }
-
-      function saveSettings() {
-        try {
-          localStorage.setItem(LS_SETTINGS_KEY, JSON.stringify(settings));
-        } catch (e) {}
-      }
-
-      function initDatabase() {
-        return new Promise((resolve) => {
-          if (!window.indexedDB) {
-            loadFromLocalStorage();
-            resolve();
-            return;
-          }
-          const req = indexedDB.open(DB_NAME, DB_VERSION);
-          req.onupgradeneeded = (e) => {
-            const database = e.target.result;
-            if (!database.objectStoreNames.contains(STORE_NOTES)) {
-              database.createObjectStore(STORE_NOTES, { keyPath: "id" });
-            }
-          };
-          req.onsuccess = (e) => {
-            db = e.target.result;
-            loadAllNotesFromDB().then(resolve);
-          };
-          req.onerror = () => {
-            loadFromLocalStorage();
-            resolve();
-          };
-        });
-      }
-
-      function loadFromLocalStorage() {
-        try {
-          const raw = localStorage.getItem(LS_FALLBACK_KEY);
-          notes = raw ? JSON.parse(raw) : [];
-        } catch (e) {
-          notes = [];
-        }
-      }
-
-      function syncFallbackStorage() {
-        try {
-          localStorage.setItem(LS_FALLBACK_KEY, JSON.stringify(notes));
-        } catch (e) {}
-      }
-
-      function loadAllNotesFromDB() {
-        return new Promise((resolve) => {
-          if (!db) {
-            loadFromLocalStorage();
-            resolve();
-            return;
-          }
-          const tx = db.transaction(STORE_NOTES, "readonly");
-          const store = tx.objectStore(STORE_NOTES);
-          const req = store.getAll();
-          req.onsuccess = () => {
-            notes = req.result || [];
-            syncFallbackStorage();
-            resolve();
-          };
-          req.onerror = () => {
-            loadFromLocalStorage();
-            resolve();
-          };
-        });
-      }
-
-      function persistNote(note) {
-        const idx = notes.findIndex((n) => n.id === note.id);
-        if (idx >= 0) {
-          notes[idx] = note;
-        } else {
-          notes.push(note);
-        }
-        syncFallbackStorage();
-
-        if (db) {
-          const tx = db.transaction(STORE_NOTES, "readwrite");
-          tx.objectStore(STORE_NOTES).put(note);
-        }
-      }
-
-      function persistAllNotes(noteArray) {
-        notes = noteArray;
-        syncFallbackStorage();
-        if (db) {
-          const tx = db.transaction(STORE_NOTES, "readwrite");
-          const store = tx.objectStore(STORE_NOTES);
-          store.clear();
-          noteArray.forEach((n) => store.put(n));
-        }
-      }
-
-      /* -----------------------------------------------------------------
-         6. TRASH AUTO-PURGE ENGINE
-         ----------------------------------------------------------------- */
-      function runAutoPurgeTrash() {
-        const days = Number(settings.trashPurgeDays);
-        if (!days || days <= 0) return;
-
-        const cutoff = Date.now() - days * 24 * 60 * 60 * 1000;
-        let changed = false;
-
-        notes.forEach((n) => {
-          if (!n.deleted && n.trashedAt && n.trashedAt < cutoff) {
-            n.deleted = true;
-            n.title = "";
-            n.description = "";
-            n.body = "";
-            n.updatedAt = Date.now();
-            changed = true;
-          }
-        });
-
-        if (changed) {
-          persistAllNotes(notes);
-          if (activeNoteId) {
-            const active = notes.find((n) => n.id === activeNoteId);
-            if (!active || active.deleted) activeNoteId = null;
+    let bitIdx = 0;
+    let up = true;
+    for (let col = size - 1; col > 0; col -= 2) {
+      if (col === 6) col--;
+      for (let i = 0; i < size; i++) {
+        const r = up ? size - 1 - i : i;
+        for (let dx = 0; dx < 2; dx++) {
+          const c = col - dx;
+          if (!fixed[r][c]) {
+            const byte = finalStream[bitIdx >> 3] || 0;
+            const rawBit = (byte >> (7 - (bitIdx & 7))) & 1;
+            bitIdx++;
+            grid[r][c] = rawBit ^ (((r + c) % 2 === 0) ? 1 : 0);
           }
         }
       }
+      up = !up;
+    }
 
-      /* -----------------------------------------------------------------
-         7. RENDERING & UI UPDATES
-         ----------------------------------------------------------------- */
-      function getVisibleNotes() {
-        const q = searchQuery.trim().toLowerCase();
-        return notes
-          .filter((n) => {
-            if (n.deleted) return false;
-            const isTrashed = Boolean(n.trashedAt);
-            if (currentTab === "notes" && isTrashed) return false;
-            if (currentTab === "trash" && !isTrashed) return false;
-            if (!q) return true;
-            return (
-              (n.title || "").toLowerCase().includes(q) ||
-              (n.description || "").toLowerCase().includes(q) ||
-              (n.body || "").toLowerCase().includes(q)
-            );
-          })
-          .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    const fmt = 0x77c4;
+    for (let i = 0; i < 15; i++) {
+      const bit = (fmt >> i) & 1;
+      if (i < 6) setMod(i, 8, bit, false);
+      else if (i < 8) setMod(i + 1, 8, bit, false);
+      else setMod(size - 15 + i, 8, bit, false);
+
+      if (i < 8) setMod(8, size - 1 - i, bit, false);
+      else if (i < 9) setMod(8, 15 - i, bit, false);
+      else setMod(8, 14 - i, bit, false);
+    }
+
+    const scale = 6, margin = 4;
+    const dim = (size + margin * 2) * scale;
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = dim;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, dim, dim);
+    ctx.fillStyle = '#000000';
+    for (let r = 0; r < size; r++)
+      for (let c = 0; c < size; c++)
+        if (grid[r][c] === 1)
+          ctx.fillRect((c + margin) * scale, (r + margin) * scale, scale, scale);
+    return canvas.toDataURL('image/png');
+  }
+
+  return { toDataURL };
+})();
+
+document.addEventListener('DOMContentLoaded', () => {
+  const STORAGE_KEY = 'penc1l_notes_v2';
+  const SETTINGS_KEY = 'penc1l_settings_v2';
+  const BRIDGE_KEY = 'penc1l_bridge_v1';
+
+  let notes = [];
+  let settings = { autoPurgeDays: 7, autoSyncMs: 300000 };
+  let bridge = { endpoint: '', token: '' };
+  let activeNoteId = null;
+  let currentTab = 'notes';
+  let isEditing = false;
+  let selectMode = false;
+  let selectedIds = new Set();
+
+  let autoSyncTimer = null;
+  let videoStream = null;
+  let scanInterval = null;
+
+  const $ = id => document.getElementById(id);
+  const workspace = $('workspace');
+  const noteListEl = $('noteList');
+  const searchInput = $('searchInput');
+  const editorToolbar = $('editorToolbar');
+  const emptyState = $('emptyState');
+  const readerView = $('readerView');
+  const editView = $('editView');
+
+  function loadData() {
+    try {
+      notes = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+      settings = { ...settings, ...(JSON.parse(localStorage.getItem(SETTINGS_KEY)) || {}) };
+      bridge = { ...bridge, ...(JSON.parse(localStorage.getItem(BRIDGE_KEY)) || {}) };
+    } catch (e) {
+      notes = [];
+    }
+    $('autoPurgeSelect').value = String(settings.autoPurgeDays);
+    $('autoSyncInterval').value = String(settings.autoSyncMs);
+    purgeExpiredTrash();
+  }
+
+  function saveData() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(notes));
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+    localStorage.setItem(BRIDGE_KEY, JSON.stringify(bridge));
+    renderList();
+  }
+
+  function purgeExpiredTrash() {
+    const days = Number(settings.autoPurgeDays);
+    if (!days || days <= 0) return;
+    const cutoff = Date.now() - days * 86400000;
+    let changed = false;
+    notes.forEach(n => {
+      if (n.trashedAt && !n.deleted && n.trashedAt < cutoff) {
+        n.deleted = true;
+        n.updatedAt = Date.now();
+        changed = true;
       }
+    });
+    if (changed) saveData();
+  }
 
-      function renderAll() {
-        renderSidebar();
-        renderDetailPane();
-      }
+  function renderList() {
+    const q = searchInput.value.trim().toLowerCase();
+    const activeNotes = notes.filter(n => !n.deleted && !n.trashedAt);
+    const trashedNotes = notes.filter(n => !n.deleted && n.trashedAt);
 
-      function renderSidebar() {
-        const activeNotesCount = notes.filter((n) => !n.deleted && !n.trashedAt).length;
-        const trashedNotesCount = notes.filter((n) => !n.deleted && Boolean(n.trashedAt)).length;
+    $('countNotes').textContent = activeNotes.length;
+    $('countTrash').textContent = trashedNotes.length;
 
-        el.countNotes.textContent = activeNotesCount;
-        el.countTrash.textContent = trashedNotesCount;
+    const pool = currentTab === 'notes' ? activeNotes : trashedNotes;
+    const filtered = pool
+      .filter(n => !q || (n.title + ' ' + n.desc + ' ' + n.body).toLowerCase().includes(q))
+      .sort((a, b) => b.updatedAt - a.updatedAt);
 
-        el.tabNotes.classList.toggle("active", currentTab === "notes");
-        el.tabTrash.classList.toggle("active", currentTab === "trash");
+    noteListEl.innerHTML = '';
+    noteListEl.classList.toggle('select-mode', selectMode);
 
-        // Trash banner visibility
-        if (currentTab === "trash") {
-          el.trashBanner.classList.add("visible");
-          const days = Number(settings.trashPurgeDays);
-          el.trashPolicyText.textContent = days > 0 ? `Auto-purge: ${days} day(s)` : "Auto-purge: Off";
-          el.btnEmptyTrash.disabled = trashedNotesCount === 0;
-        } else {
-          el.trashBanner.classList.remove("visible");
-        }
+    filtered.forEach(note => {
+      const li = document.createElement('li');
+      li.className = 'note-item' + (note.id === activeNoteId ? ' active' : '');
 
-        // Bulk bar visibility
-        el.btnToggleSelect.classList.toggle("btn-primary", selectionMode);
-        if (selectionMode) {
-          el.bulkBar.classList.add("visible");
-          el.selectedCountLabel.textContent = `${selectedIds.size} selected`;
-          el.btnBulkRestore.style.display = currentTab === "trash" ? "inline-flex" : "none";
-          el.btnBulkTrash.textContent = currentTab === "trash" ? "Delete Forever" : "Move to Trash";
-          el.btnBulkTrash.disabled = selectedIds.size === 0;
-          el.btnBulkRestore.disabled = selectedIds.size === 0;
-        } else {
-          el.bulkBar.classList.remove("visible");
-        }
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.className = 'note-checkbox';
+      cb.checked = selectedIds.has(note.id);
+      cb.addEventListener('click', e => {
+        e.stopPropagation();
+        if (cb.checked) selectedIds.add(note.id);
+        else selectedIds.delete(note.id);
+      });
 
-        const list = getVisibleNotes();
-        el.noteList.innerHTML = "";
+      const info = document.createElement('div');
+      info.className = 'note-info';
 
-        if (list.length === 0) {
-          const empty = document.createElement("div");
-          empty.className = "empty-state";
-          empty.textContent = searchQuery
-            ? "No matching notes found."
-            : currentTab === "trash"
-            ? "Trash is empty."
-            : "No notes yet. Click '+ New' to create one.";
-          el.noteList.appendChild(empty);
+      const title = document.createElement('div');
+      title.className = 'note-title';
+      title.textContent = note.title || 'Untitled Note';
+
+      const desc = document.createElement('div');
+      desc.className = 'note-desc';
+      desc.textContent = note.desc || note.body.slice(0, 60) || 'No content';
+
+      const meta = document.createElement('div');
+      meta.className = 'note-meta';
+      meta.textContent = new Date(note.updatedAt).toLocaleString();
+
+      info.append(title, desc, meta);
+      li.append(cb, info);
+
+      li.addEventListener('click', () => {
+        if (selectMode) {
+          cb.checked = !cb.checked;
+          if (cb.checked) selectedIds.add(note.id);
+          else selectedIds.delete(note.id);
           return;
         }
+        openNote(note.id);
+      });
 
-        list.forEach((note) => {
-          const item = document.createElement("div");
-          item.className = "note-item" + (note.id === activeNoteId ? " active" : "");
-          item.setAttribute("role", "listitem");
+      noteListEl.appendChild(li);
+    });
+  }
 
-          if (selectionMode) {
-            const cb = document.createElement("input");
-            cb.type = "checkbox";
-            cb.className = "note-checkbox";
-            cb.checked = selectedIds.has(note.id);
-            cb.addEventListener("click", (e) => {
-              e.stopPropagation();
-              if (cb.checked) selectedIds.add(note.id);
-              else selectedIds.delete(note.id);
-              renderSidebar();
-            });
-            item.appendChild(cb);
-          }
+  function openNote(id) {
+    activeNoteId = id;
+    isEditing = false;
+    workspace.classList.add('mobile-note-open');
+    renderList();
+    renderEditor();
+  }
 
-          const content = document.createElement("div");
-          content.className = "note-item-content";
+  function renderEditor() {
+    const note = notes.find(n => n.id === activeNoteId && !n.deleted);
+    if (!note) {
+      editorToolbar.classList.add('hidden');
+      emptyState.classList.remove('hidden');
+      readerView.classList.add('hidden');
+      editView.classList.add('hidden');
+      workspace.classList.remove('mobile-note-open');
+      return;
+    }
 
-          const titleEl = document.createElement("div");
-          titleEl.className = "note-item-title";
-          titleEl.textContent = note.title || "Untitled Note";
+    editorToolbar.classList.remove('hidden');
+    emptyState.classList.add('hidden');
 
-          const descEl = document.createElement("div");
-          descEl.className = "note-item-desc";
-          descEl.textContent = note.description || (note.body ? note.body.slice(0, 80).replace(/\n/g, " ") : "Empty note");
+    const inTrash = Boolean(note.trashedAt);
+    $('btnToggleEdit').classList.toggle('hidden', inTrash);
+    $('btnRenameNote').classList.toggle('hidden', inTrash);
+    $('btnRestoreNote').classList.toggle('hidden', !inTrash);
+    $('btnDeleteNote').textContent = inTrash ? 'Delete Forever' : 'Trash';
 
-          const metaEl = document.createElement("div");
-          metaEl.className = "note-item-meta";
-          if (note.trashedAt) {
-            const days = Number(settings.trashPurgeDays);
-            if (days > 0) {
-              const msLeft = (note.trashedAt + days * 86400000) - Date.now();
-              const daysLeft = Math.max(1, Math.ceil(msLeft / 86400000));
-              metaEl.textContent = `Trashed • Purges in ~${daysLeft}d`;
-            } else {
-              metaEl.textContent = `Trashed ${formatDate(note.trashedAt)}`;
-            }
-          } else {
-            metaEl.textContent = formatDate(note.updatedAt);
-          }
+    if (isEditing && !inTrash) {
+      $('btnToggleEdit').textContent = 'Save';
+      readerView.classList.add('hidden');
+      editView.classList.remove('hidden');
+      $('editTitle').value = note.title;
+      $('editDesc').value = note.desc;
+      $('editBody').value = note.body;
+    } else {
+      $('btnToggleEdit').textContent = 'Edit';
+      editView.classList.add('hidden');
+      readerView.classList.remove('hidden');
+      $('readTitle').textContent = note.title || 'Untitled Note';
+      $('readDesc').textContent = note.desc || '';
+      $('readDesc').classList.toggle('hidden', !note.desc);
+      $('readBody').textContent = note.body;
+    }
+  }
 
-          content.appendChild(titleEl);
-          content.appendChild(descEl);
-          content.appendChild(metaEl);
-          item.appendChild(content);
+  $('btnNewNote').addEventListener('click', () => {
+    if (currentTab === 'trash') switchTab('notes');
+    const note = {
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      title: 'New Note',
+      desc: '',
+      body: '',
+      updatedAt: Date.now(),
+      trashedAt: null,
+      deleted: false
+    };
+    notes.unshift(note);
+    saveData();
+    openNote(note.id);
+    isEditing = true;
+    renderEditor();
+    $('editTitle').focus();
+    $('editTitle').select();
+  });
 
-          item.addEventListener("click", () => {
-            if (selectionMode) {
-              if (selectedIds.has(note.id)) selectedIds.delete(note.id);
-              else selectedIds.add(note.id);
-              renderSidebar();
+  $('btnToggleEdit').addEventListener('click', () => {
+    const note = notes.find(n => n.id === activeNoteId);
+    if (!note) return;
+    if (isEditing) {
+      note.title = $('editTitle').value.trim() || 'Untitled Note';
+      note.desc = $('editDesc').value.trim();
+      note.body = $('editBody').value;
+      note.updatedAt = Date.now();
+      saveData();
+    }
+    isEditing = !isEditing;
+    renderEditor();
+  });
+
+  $('btnRenameNote').addEventListener('click', () => {
+    const note = notes.find(n => n.id === activeNoteId);
+    if (!note) return;
+    const next = prompt('Rename note:', note.title);
+    if (next !== null && next.trim()) {
+      note.title = next.trim();
+      note.updatedAt = Date.now();
+      saveData();
+      renderEditor();
+    }
+  });
+
+  $('btnDeleteNote').addEventListener('click', () => {
+    const note = notes.find(n => n.id === activeNoteId);
+    if (!note) return;
+    if (note.trashedAt) note.deleted = true;
+    else note.trashedAt = Date.now();
+    note.updatedAt = Date.now();
+    activeNoteId = null;
+    saveData();
+    renderEditor();
+  });
+
+  $('btnRestoreNote').addEventListener('click', () => {
+    const note = notes.find(n => n.id === activeNoteId);
+    if (!note) return;
+    note.trashedAt = null;
+    note.updatedAt = Date.now();
+    activeNoteId = null;
+    saveData();
+    renderEditor();
+  });
+
+  $('btnMobileBack').addEventListener('click', () => {
+    if (isEditing) {
+      const note = notes.find(n => n.id === activeNoteId);
+      if (note) {
+        note.title = $('editTitle').value.trim() || 'Untitled Note';
+        note.desc = $('editDesc').value.trim();
+        note.body = $('editBody').value;
+        note.updatedAt = Date.now();
+        saveData();
+      }
+      isEditing = false;
+    }
+    activeNoteId = null;
+    workspace.classList.remove('mobile-note-open');
+    renderList();
+  });
+
+  function switchTab(tab) {
+    currentTab = tab;
+    activeNoteId = null;
+    selectedIds.clear();
+    $('tabNotes').classList.toggle('active-tab', tab === 'notes');
+    $('tabTrash').classList.toggle('active-tab', tab === 'trash');
+    $('trashBar').classList.toggle('visible', tab === 'trash');
+    $('bulkNotesActions').classList.toggle('hidden', tab !== 'notes');
+    $('bulkTrashActions').classList.toggle('hidden', tab !== 'trash');
+    renderList();
+    renderEditor();
+  }
+
+  $('tabNotes').addEventListener('click', () => switchTab('notes'));
+  $('tabTrash').addEventListener('click', () => switchTab('trash'));
+  searchInput.addEventListener('input', renderList);
+
+  $('btnSelectMode').addEventListener('click', () => {
+    selectMode = !selectMode;
+    selectedIds.clear();
+    $('btnSelectMode').textContent = selectMode ? 'Done' : 'Select';
+    $('bulkBar').classList.toggle('visible', selectMode);
+    renderList();
+  });
+
+  $('btnSelectAll').addEventListener('click', () => {
+    const pool = notes.filter(n => !n.deleted && (currentTab === 'notes' ? !n.trashedAt : n.trashedAt));
+    pool.forEach(n => selectedIds.add(n.id));
+    renderList();
+  });
+
+  $('btnSelectNone').addEventListener('click', () => {
+    selectedIds.clear();
+    renderList();
+  });
+
+  $('btnBulkTrash').addEventListener('click', () => {
+    const now = Date.now();
+    notes.forEach(n => { if (selectedIds.has(n.id)) { n.trashedAt = now; n.updatedAt = now; } });
+    selectedIds.clear();
+    saveData();
+  });
+
+  $('btnBulkRestore').addEventListener('click', () => {
+    const now = Date.now();
+    notes.forEach(n => { if (selectedIds.has(n.id)) { n.trashedAt = null; n.updatedAt = now; } });
+    selectedIds.clear();
+    saveData();
+  });
+
+  $('btnBulkPermDelete').addEventListener('click', () => {
+    const now = Date.now();
+    notes.forEach(n => { if (selectedIds.has(n.id)) { n.deleted = true; n.updatedAt = now; } });
+    selectedIds.clear();
+    saveData();
+  });
+
+  $('autoPurgeSelect').addEventListener('change', e => {
+    settings.autoPurgeDays = Number(e.target.value);
+    purgeExpiredTrash();
+    saveData();
+  });
+
+  $('btnEmptyTrash').addEventListener('click', () => {
+    const now = Date.now();
+    notes.forEach(n => { if (n.trashedAt && !n.deleted) { n.deleted = true; n.updatedAt = now; } });
+    saveData();
+  });
+
+  // --- Python Local Wi-Fi Bridge Sync ---
+  async function syncWithBridge() {
+    if (!bridge.endpoint || !bridge.token) return false;
+    try {
+      const res = await fetch(`${bridge.endpoint}/api/sync`, {
+        method: 'POST',
+        targetAddressSpace: 'local',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Token': bridge.token
+        },
+        body: JSON.stringify({ notes })
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      if (Array.isArray(data.notes)) {
+        notes = data.notes;
+        saveData();
+        renderEditor();
+      }
+      $('syncStatus').textContent = 'Wi-Fi Linked';
+      $('syncStatus').classList.add('connected');
+      $('syncControls').classList.remove('hidden');
+      $('syncFeedback').textContent = '● Synced at ' + new Date().toLocaleTimeString();
+      return true;
+    } catch (err) {
+      $('syncStatus').textContent = 'Offline';
+      $('syncStatus').classList.remove('connected');
+      $('syncFeedback').textContent = '● Sync failed: ' + err.message;
+      return false;
+    }
+  }
+
+  function startAutoSyncTimer() {
+    if (autoSyncTimer) clearInterval(autoSyncTimer);
+    const ms = Number($('autoSyncInterval').value);
+    settings.autoSyncMs = ms;
+    saveData();
+    if (ms > 0) autoSyncTimer = setInterval(syncWithBridge, ms);
+  }
+
+  $('btnSync').addEventListener('click', () => {
+    $('syncModal').classList.add('open');
+    if (window.innerWidth <= 820 || window.innerHeight > window.innerWidth) {
+      openPhoneMode();
+    } else {
+      openDesktopMode();
+    }
+  });
+
+  $('btnCloseSync').addEventListener('click', () => {
+    stopCamera();
+    $('syncModal').classList.remove('open');
+  });
+
+  $('btnModeDesktop').addEventListener('click', openDesktopMode);
+  $('btnModePhone').addEventListener('click', openPhoneMode);
+
+  async function openDesktopMode() {
+    stopCamera();
+    $('desktopSection').classList.remove('hidden');
+    $('phoneSection').classList.add('hidden');
+    $('btnModeDesktop').classList.add('primary');
+    $('btnModePhone').classList.remove('primary');
+    $('qrStatusText').textContent = 'Connecting to local Python bridge...';
+    $('qrStatusText').classList.remove('hidden');
+    $('qrImage').classList.add('hidden');
+
+    try {
+      const res = await fetch('http://127.0.0.1:8765/api/info', { targetAddressSpace: 'local' });
+      const info = await res.json();
+      bridge = { endpoint: 'http://127.0.0.1:8765', token: info.token };
+      saveData();
+
+      const qrPayload = `P1|${info.endpoint}|${info.token}`;
+      $('qrImage').src = MiniQR.toDataURL(qrPayload);
+      $('qrImage').classList.remove('hidden');
+      $('qrStatusText').classList.add('hidden');
+      $('desktopInfoBox').textContent = `Local Wi-Fi Bridge: ${info.endpoint}`;
+      $('desktopInfoBox').classList.remove('hidden');
+
+      await syncWithBridge();
+      startAutoSyncTimer();
+    } catch (err) {
+      $('qrStatusText').textContent = 'Python bridge not detected on port 8765. Start penc1l_sync.py in terminal first.';
+    }
+  }
+
+  async function openPhoneMode() {
+    $('desktopSection').classList.add('hidden');
+    $('phoneSection').classList.remove('hidden');
+    $('btnModePhone').classList.add('primary');
+    $('btnModeDesktop').classList.remove('primary');
+
+    if (bridge.endpoint && bridge.token) {
+      $('phonePairedBox').textContent = `Paired to ${bridge.endpoint}`;
+      $('phonePairedBox').classList.remove('hidden');
+      $('syncControls').classList.remove('hidden');
+      syncWithBridge();
+    }
+
+    if (!('BarcodeDetector' in window)) {
+      $('scanHintText').textContent = 'QR camera scanner requires Chrome/Edge on Android.';
+      return;
+    }
+
+    try {
+      const detector = new BarcodeDetector({ formats: ['qr_code'] });
+      videoStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+      const video = $('qrVideo');
+      video.srcObject = videoStream;
+      await video.play();
+
+      scanInterval = setInterval(async () => {
+        if (!videoStream || video.readyState < 2) return;
+        try {
+          const codes = await detector.detect(video);
+          for (const c of codes) {
+            if (c.rawValue && c.rawValue.startsWith('P1|')) {
+              const [, endpoint, token] = c.rawValue.split('|');
+              bridge = { endpoint, token };
+              saveData();
+              stopCamera();
+              $('phonePairedBox').textContent = `Paired to ${endpoint}!`;
+              $('phonePairedBox').classList.remove('hidden');
+              await syncWithBridge();
+              startAutoSyncTimer();
               return;
             }
-            openNoteInReadingMode(note.id);
-          });
-
-          el.noteList.appendChild(item);
-        });
-      }
-
-      function renderDetailPane() {
-        const note = notes.find((n) => n.id === activeNoteId && !n.deleted);
-
-        if (!note) {
-          el.detailPlaceholder.style.display = "flex";
-          el.detailActive.style.display = "none";
-          return;
-        }
-
-        el.detailPlaceholder.style.display = "none";
-        el.detailActive.style.display = "flex";
-
-        const isTrashed = Boolean(note.trashedAt);
-
-        // Mode badge & action button visibility
-        if (isEditing && !isTrashed) {
-          el.modeBadge.textContent = "Editing Mode";
-          el.modeBadge.classList.add("editing");
-          el.btnEnterEdit.style.display = "none";
-          el.btnSaveEdit.style.display = "inline-flex";
-          el.btnCancelEdit.style.display = "inline-flex";
-          el.btnRenameNote.style.display = "none";
-          el.btnRestoreNote.style.display = "none";
-          el.btnDeleteNote.style.display = "none";
-
-          el.readerView.style.display = "none";
-          el.editorView.classList.add("active");
-        } else {
-          el.modeBadge.textContent = isTrashed ? "Trashed (Read-Only)" : "Reading Mode";
-          el.modeBadge.classList.remove("editing");
-
-          el.btnEnterEdit.style.display = isTrashed ? "none" : "inline-flex";
-          el.btnSaveEdit.style.display = "none";
-          el.btnCancelEdit.style.display = "none";
-          el.btnRenameNote.style.display = isTrashed ? "none" : "inline-flex";
-          el.btnRestoreNote.style.display = isTrashed ? "inline-flex" : "none";
-          el.btnDeleteNote.style.display = "inline-flex";
-          el.btnDeleteNote.textContent = isTrashed ? "Delete Forever" : "Delete";
-
-          el.editorView.classList.remove("active");
-          el.readerView.style.display = "block";
-
-          el.readerTitle.textContent = note.title || "Untitled Note";
-          el.readerDesc.textContent = note.description || "";
-          el.readerDesc.style.display = note.description ? "block" : "none";
-          el.readerMeta.textContent = `Last modified: ${formatDate(note.updatedAt)}`;
-          el.readerBody.textContent = note.body || "(Empty note — click Edit to add text)";
-        }
-      }
-
-      /* -----------------------------------------------------------------
-         8. NOTE CRUD & SELECTION OPERATIONS
-         ----------------------------------------------------------------- */
-      function createNewNote() {
-        const now = Date.now();
-        const newNote = {
-          id: generateId(),
-          title: "Untitled Note",
-          description: "",
-          body: "",
-          updatedAt: now,
-          trashedAt: null,
-          deleted: false
-        };
-        persistNote(newNote);
-        currentTab = "notes";
-        selectionMode = false;
-        selectedIds.clear();
-        activeNoteId = newNote.id;
-
-        if (document.body.classList.contains("is-mobile")) {
-          document.body.classList.add("mobile-detail-open");
-        }
-
-        // Open directly into Editing Mode for newly created note so user can immediately type
-        enterEditingMode();
-        renderSidebar();
-      }
-
-      function openNoteInReadingMode(noteId) {
-        activeNoteId = noteId;
-        isEditing = false;
-        if (document.body.classList.contains("is-mobile")) {
-          document.body.classList.add("mobile-detail-open");
-        }
-        renderAll();
-      }
-
-      function enterEditingMode() {
-        const note = notes.find((n) => n.id === activeNoteId && !n.deleted && !n.trashedAt);
-        if (!note) return;
-        isEditing = true;
-        el.editTitleInput.value = note.title || "";
-        el.editDescInput.value = note.description || "";
-        el.editBodyInput.value = note.body || "";
-        renderDetailPane();
-        el.editBodyInput.focus();
-      }
-
-      function saveEditingChanges() {
-        const note = notes.find((n) => n.id === activeNoteId && !n.deleted);
-        if (!note) return;
-
-        note.title = el.editTitleInput.value.trim() || "Untitled Note";
-        note.description = el.editDescInput.value.trim();
-        note.body = el.editBodyInput.value;
-        note.updatedAt = Date.now();
-
-        persistNote(note);
-        isEditing = false;
-        renderAll();
-        showToast("Note saved");
-        triggerLiveSyncIfConnected();
-      }
-
-      function cancelEditingChanges() {
-        isEditing = false;
-        renderDetailPane();
-      }
-
-      function moveNoteToTrash(noteId) {
-        const note = notes.find((n) => n.id === noteId);
-        if (!note) return;
-        note.trashedAt = Date.now();
-        note.updatedAt = Date.now();
-        persistNote(note);
-
-        if (activeNoteId === noteId) {
-          activeNoteId = null;
-          isEditing = false;
-          document.body.classList.remove("mobile-detail-open");
-        }
-        renderAll();
-        showToast("Moved to Trash");
-        triggerLiveSyncIfConnected();
-      }
-
-      function restoreNoteFromTrash(noteId) {
-        const note = notes.find((n) => n.id === noteId);
-        if (!note) return;
-        note.trashedAt = null;
-        note.updatedAt = Date.now();
-        persistNote(note);
-        renderAll();
-        showToast("Note restored");
-        triggerLiveSyncIfConnected();
-      }
-
-      function permanentlyDeleteNote(noteId) {
-        const note = notes.find((n) => n.id === noteId);
-        if (!note) return;
-        // Keep tombstone for clean two-way sync across devices
-        note.deleted = true;
-        note.title = "";
-        note.description = "";
-        note.body = "";
-        note.updatedAt = Date.now();
-        persistNote(note);
-
-        if (activeNoteId === noteId) {
-          activeNoteId = null;
-          isEditing = false;
-          document.body.classList.remove("mobile-detail-open");
-        }
-        renderAll();
-        showToast("Permanently deleted");
-        triggerLiveSyncIfConnected();
-      }
-
-      /* -----------------------------------------------------------------
-         9. COMPACT SIGNALING COMPRESSION (COMPRESSIONSTREAM / BASE64URL)
-         Shrinks WebRTC SDP payloads into crisp QR tickets & compact reply codes.
-         ----------------------------------------------------------------- */
-      function uint8ToBase64Url(bytes) {
-        let bin = "";
-        for (let i = 0; i < bytes.length; i++) {
-          bin += String.fromCharCode(bytes[i]);
-        }
-        return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-      }
-
-      function base64UrlToUint8(str) {
-        let b64 = str.replace(/-/g, "+").replace(/_/g, "/");
-        while (b64.length % 4) b64 += "=";
-        const bin = atob(b64);
-        const bytes = new Uint8Array(bin.length);
-        for (let i = 0; i < bin.length; i++) {
-          bytes[i] = bin.charCodeAt(i);
-        }
-        return bytes;
-      }
-
-      // Extract only essential SDP lines (ice-ufrag, ice-pwd, fingerprint, host candidates)
-      // to keep the QR code ultra-dense and fast to scan, and the reply code as short as possible.
-      function minifySdp(sdpObj) {
-        const lines = sdpObj.sdp.split(/\r?\n/);
-        let ufrag = "";
-        let pwd = "";
-        let fp = "";
-        const cands = [];
-
-        for (const line of lines) {
-          if (line.startsWith("a=ice-ufrag:")) ufrag = line.slice(12);
-          else if (line.startsWith("a=ice-pwd:")) pwd = line.slice(10);
-          else if (line.startsWith("a=fingerprint:")) fp = line.slice(14);
-          else if (line.startsWith("a=candidate:") && line.includes(" typ host")) {
-            // Keep UDP host candidate on local Wi-Fi
-            if (line.toLowerCase().includes(" udp ")) {
-              cands.push(line.slice(12));
-            }
           }
-        }
-        return JSON.stringify({
-          t: sdpObj.type === "offer" ? "O" : "A",
-          u: ufrag,
-          p: pwd,
-          f: fp,
-          c: cands.slice(0, 2)
-        });
-      }
-
-      function expandSdp(minifiedStr) {
-        const obj = JSON.parse(minifiedStr);
-        const type = obj.t === "O" ? "offer" : "answer";
-        const setup = type === "offer" ? "actpass" : "active";
-        const sdpLines = [
-          "v=0",
-          "o=- 4611731400430051336 2 IN IP4 127.0.0.1",
-          "s=-",
-          "t=0 0",
-          "a=group:BUNDLE 0",
-          "a=msid-semantic: WMS",
-          "m=application 9 UDP/DTLS/SCTP webrtc-datachannel",
-          "c=IN IP4 0.0.0.0",
-          `a=ice-ufrag:${obj.u}`,
-          `a=ice-pwd:${obj.p}`,
-          "a=ice-options:trickle",
-          `a=fingerprint:${obj.f}`,
-          `a=setup:${setup}`,
-          "a=mid:0",
-          "a=sctp-port:5000",
-          "a=max-message-size:262144"
-        ];
-        (obj.c || []).forEach((c) => sdpLines.push(`a=candidate:${c}`));
-        sdpLines.push("a=end-of-candidates");
-        return { type, sdp: sdpLines.join("\r\n") + "\r\n" };
-      }
-
-      async function encodeSignalToken(sdpObj) {
-        const jsonStr = minifySdp(sdpObj);
-        const rawBytes = new TextEncoder().encode(jsonStr);
-        if (window.CompressionStream) {
-          const cs = new CompressionStream("deflate-raw");
-          const writer = cs.writable.getWriter();
-          writer.write(rawBytes);
-          writer.close();
-          const buf = await new Response(cs.readable).arrayBuffer();
-          return "Z" + uint8ToBase64Url(new Uint8Array(buf));
-        }
-        return "R" + uint8ToBase64Url(rawBytes);
-      }
-
-      async function decodeSignalToken(token) {
-        const clean = token.trim().replace(/\s+/g, "");
-        const prefix = clean[0];
-        const payload = base64UrlToUint8(clean.slice(1));
-        let jsonStr = "";
-        if (prefix === "Z" && window.DecompressionStream) {
-          const ds = new DecompressionStream("deflate-raw");
-          const writer = ds.writable.getWriter();
-          writer.write(payload);
-          writer.close();
-          const buf = await new Response(ds.readable).arrayBuffer();
-          jsonStr = new TextDecoder().decode(buf);
-        } else {
-          jsonStr = new TextDecoder().decode(payload);
-        }
-        return expandSdp(jsonStr);
-      }
-
-      /* -----------------------------------------------------------------
-         10. WEBRTC LOCAL WI-FI DIRECT SYNC ENGINE
-         ----------------------------------------------------------------- */
-      function closePeerConnection() {
-        stopCameraScanner();
-        if (dataChannel) {
-          try { dataChannel.close(); } catch (e) {}
-          dataChannel = null;
-        }
-        if (peerConnection) {
-          try { peerConnection.close(); } catch (e) {}
-          peerConnection = null;
-        }
-        isPeerConnected = false;
-        updateSyncConnectionUI();
-      }
-
-      function updateSyncConnectionUI() {
-        if (isPeerConnected) {
-          el.syncDot.classList.add("online");
-          el.syncBtnLabel.textContent = "Linked";
-          el.syncStatusBanner.className = "status-banner success";
-          el.syncStatusBanner.innerHTML = "Status: <strong>Connected over Local Wi-Fi</strong> — Two-way sync ready.";
-          el.connectedControls.style.display = "flex";
-          el.syncSetupArea.style.display = "none";
-        } else {
-          el.syncDot.classList.remove("online");
-          el.syncBtnLabel.textContent = "Wi-Fi Sync";
-          el.syncStatusBanner.className = "status-banner";
-          el.syncStatusBanner.innerHTML = "Status: <strong>Not Connected</strong> — Choose Computer (Generate QR) or Phone (Scan QR).";
-          el.connectedControls.style.display = "none";
-          el.syncSetupArea.style.display = "flex";
-        }
-      }
-
-      function setupDataChannelHandlers(channel) {
-        dataChannel = channel;
-        dataChannel.onopen = () => {
-          isPeerConnected = true;
-          updateSyncConnectionUI();
-          showToast("Wi-Fi Peer Connected! Syncing notes...");
-          performTwoWaySyncExchange();
-          restartAutoSyncTimer();
-        };
-
-        dataChannel.onclose = () => {
-          isPeerConnected = false;
-          updateSyncConnectionUI();
-          showToast("Wi-Fi Sync disconnected");
-        };
-
-        dataChannel.onmessage = (event) => {
-          try {
-            const msg = JSON.parse(event.data);
-            if (msg.type === "SYNC_PAYLOAD" && Array.isArray(msg.notes)) {
-              const mergedCount = mergeIncomingNotes(msg.notes);
-              el.lastSyncTimeText.textContent = `Last synced: ${new Date().toLocaleTimeString()}`;
-              if (mergedCount > 0) {
-                showToast(`Synced ${mergedCount} updated note(s)`);
-              } else {
-                showToast("All notes up to date");
-              }
-            }
-          } catch (e) {}
-        };
-      }
-
-      function performTwoWaySyncExchange() {
-        if (!dataChannel || dataChannel.readyState !== "open") return;
-        const payload = JSON.stringify({
-          type: "SYNC_PAYLOAD",
-          notes: notes
-        });
-        dataChannel.send(payload);
-        el.lastSyncTimeText.textContent = `Last synced: ${new Date().toLocaleTimeString()}`;
-      }
-
-      function triggerLiveSyncIfConnected() {
-        if (isPeerConnected && dataChannel && dataChannel.readyState === "open") {
-          performTwoWaySyncExchange();
-        }
-      }
-
-      function mergeIncomingNotes(remoteNotes) {
-        const map = new Map();
-        notes.forEach((n) => map.set(n.id, n));
-
-        let updatedCount = 0;
-        remoteNotes.forEach((remote) => {
-          if (!remote || !remote.id) return;
-          const local = map.get(remote.id);
-          if (!local) {
-            map.set(remote.id, remote);
-            updatedCount++;
-          } else if ((remote.updatedAt || 0) > (local.updatedAt || 0)) {
-            map.set(remote.id, remote);
-            updatedCount++;
-          }
-        });
-
-        if (updatedCount > 0) {
-          const mergedList = Array.from(map.values());
-          persistAllNotes(mergedList);
-          runAutoPurgeTrash();
-
-          // If currently viewing a note that was updated or deleted remotely, refresh view
-          if (activeNoteId && !isEditing) {
-            const current = notes.find((n) => n.id === activeNoteId);
-            if (!current || current.deleted) {
-              activeNoteId = null;
-              document.body.classList.remove("mobile-detail-open");
-            }
-          }
-          renderAll();
-        }
-        return updatedCount;
-      }
-
-      function restartAutoSyncTimer() {
-        if (autoSyncTimerId) {
-          clearInterval(autoSyncTimerId);
-          autoSyncTimerId = null;
-        }
-        const interval = Number(settings.autoSyncMs);
-        if (interval > 0 && isPeerConnected) {
-          autoSyncTimerId = setInterval(() => {
-            performTwoWaySyncExchange();
-          }, interval);
-        }
-      }
-
-      function waitForIceGathering(pc) {
-        return new Promise((resolve) => {
-          if (pc.iceGatheringState === "complete") {
-            resolve();
-            return;
-          }
-          const timeout = setTimeout(resolve, 2500);
-          pc.onicegatheringstatechange = () => {
-            if (pc.iceGatheringState === "complete") {
-              clearTimeout(timeout);
-              resolve();
-            }
-          };
-        });
-      }
-
-      /* STEP 1: HOST (COMPUTER) GENERATES QR CODE */
-      let currentHostToken = "";
-      async function startHostQrFlow() {
-        closePeerConnection();
-        el.btnGenerateHostQr.disabled = true;
-        el.btnGenerateHostQr.textContent = "Gathering Local Wi-Fi...";
-
-        try {
-          // Empty iceServers ensures 100% local LAN/Wi-Fi host candidate discovery without internet STUN servers
-          peerConnection = new RTCPeerConnection({ iceServers: [] });
-          const dc = peerConnection.createDataChannel("penc1l-sync", { ordered: true });
-          setupDataChannelHandlers(dc);
-
-          const offer = await peerConnection.createOffer();
-          await peerConnection.setLocalDescription(offer);
-          await waitForIceGathering(peerConnection);
-
-          currentHostToken = await encodeSignalToken(peerConnection.localDescription);
-
-          el.hostQrContainer.style.display = "flex";
-          el.hostQrCanvas.innerHTML = "";
-          if (window.QRCode) {
-            new QRCode(el.hostQrCanvas, {
-              text: currentHostToken,
-              width: 240,
-              height: 240,
-              colorDark: "#000000",
-              colorLight: "#ffffff",
-              correctLevel: QRCode.CorrectLevel.L
-            });
-          } else {
-            el.hostQrCanvas.textContent = currentHostToken;
-          }
-
-          el.btnCopyHostTicket.style.display = "inline-flex";
-          el.hostReplySection.style.display = "flex";
-          el.hostReplyInput.value = "";
-          el.syncStatusBanner.innerHTML = "Status: <strong>Waiting for Phone</strong> — Scan the QR code above with your phone.";
-        } catch (err) {
-          showToast("Error creating Wi-Fi session: " + err.message);
-        } finally {
-          el.btnGenerateHostQr.disabled = false;
-          el.btnGenerateHostQr.textContent = "Regenerate Wi-Fi QR Code";
-        }
-      }
-
-      /* STEP 2: CLIENT (PHONE) SCANS QR & GENERATES REPLY CODE */
-      async function processScannedHostTicket(ticketStr) {
-        stopCameraScanner();
-        closePeerConnection();
-
-        try {
-          const offerDesc = await decodeSignalToken(ticketStr);
-          peerConnection = new RTCPeerConnection({ iceServers: [] });
-          peerConnection.ondatachannel = (event) => {
-            setupDataChannelHandlers(event.channel);
-          };
-
-          await peerConnection.setRemoteDescription(offerDesc);
-          const answer = await peerConnection.createAnswer();
-          await peerConnection.setLocalDescription(answer);
-          await waitForIceGathering(peerConnection);
-
-          const replyToken = await encodeSignalToken(peerConnection.localDescription);
-          el.clientReplyCodeBox.textContent = replyToken;
-          el.clientReplySection.style.display = "flex";
-          el.syncStatusBanner.innerHTML = "Status: <strong>Reply Code Ready</strong> — Enter the code below on your computer.";
-          showToast("QR Ticket Scanned!");
-        } catch (err) {
-          showToast("Invalid QR code or ticket format");
-        }
-      }
-
-      /* STEP 3: HOST (COMPUTER) ACCEPTS PHONE REPLY CODE */
-      async function acceptPhoneReplyCode() {
-        const replyStr = el.hostReplyInput.value.trim();
-        if (!replyStr || !peerConnection) {
-          showToast("Please enter the reply code from your phone");
-          return;
-        }
-        try {
-          const answerDesc = await decodeSignalToken(replyStr);
-          await peerConnection.setRemoteDescription(answerDesc);
-          el.syncStatusBanner.innerHTML = "Status: <strong>Connecting over local Wi-Fi...</strong>";
-        } catch (err) {
-          showToast("Invalid reply code. Check and try again.");
-        }
-      }
-
-      /* CAMERA QR SCANNER (FOR PHONE) */
-      async function startCameraScanner() {
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-          showToast("Camera API unavailable in this browser. Use manual ticket paste below.");
-          return;
-        }
-        try {
-          cameraStream = await navigator.mediaDevices.getUserMedia({
-            video: { facingMode: "environment" },
-            audio: false
-          });
-          el.qrVideo.srcObject = cameraStream;
-          await el.qrVideo.play();
-          el.cameraContainer.style.display = "block";
-          el.btnStartCamera.style.display = "none";
-          el.btnStopCamera.style.display = "inline-flex";
-
-          const canvas = el.qrScanCanvas;
-          const ctx = canvas.getContext("2d", { willReadFrequently: true });
-
-          const scanLoop = () => {
-            if (!cameraStream) return;
-            if (el.qrVideo.readyState === el.qrVideo.HAVE_ENOUGH_DATA) {
-              canvas.width = el.qrVideo.videoWidth;
-              canvas.height = el.qrVideo.videoHeight;
-              ctx.drawImage(el.qrVideo, 0, 0, canvas.width, canvas.height);
-              if (window.jsQR) {
-                const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-                const code = jsQR(imgData.data, imgData.width, imgData.height, {
-                  inversionAttempts: "dontInvert"
-                });
-                if (code && code.data) {
-                  processScannedHostTicket(code.data);
-                  return;
-                }
-              }
-            }
-            scanAnimationFrame = requestAnimationFrame(scanLoop);
-          };
-          scanAnimationFrame = requestAnimationFrame(scanLoop);
-        } catch (err) {
-          showToast("Camera permission denied or no camera found.");
-        }
-      }
-
-      function stopCameraScanner() {
-        if (scanAnimationFrame) {
-          cancelAnimationFrame(scanAnimationFrame);
-          scanAnimationFrame = null;
-        }
-        if (cameraStream) {
-          cameraStream.getTracks().forEach((t) => t.stop());
-          cameraStream = null;
-        }
-        el.cameraContainer.style.display = "none";
-        el.btnStartCamera.style.display = "inline-flex";
-        el.btnStopCamera.style.display = "none";
-      }
-
-      /* -----------------------------------------------------------------
-         11. EVENT LISTENERS WIRING
-         ----------------------------------------------------------------- */
-      function bindEvents() {
-        // Search & Tabs
-        el.searchInput.addEventListener("input", (e) => {
-          searchQuery = e.target.value;
-          renderSidebar();
-        });
-
-        el.tabNotes.addEventListener("click", () => {
-          currentTab = "notes";
-          selectedIds.clear();
-          renderSidebar();
-        });
-
-        el.tabTrash.addEventListener("click", () => {
-          currentTab = "trash";
-          selectedIds.clear();
-          renderSidebar();
-        });
-
-        // Create New Note
-        el.btnNewNote.addEventListener("click", createNewNote);
-        el.btnPlaceholderNew.addEventListener("click", createNewNote);
-
-        // Selection Mode & Bulk Operations
-        el.btnToggleSelect.addEventListener("click", () => {
-          selectionMode = !selectionMode;
-          selectedIds.clear();
-          renderSidebar();
-        });
-
-        el.btnSelectAll.addEventListener("click", () => {
-          getVisibleNotes().forEach((n) => selectedIds.add(n.id));
-          renderSidebar();
-        });
-
-        el.btnSelectNone.addEventListener("click", () => {
-          selectedIds.clear();
-          renderSidebar();
-        });
-
-        el.btnBulkRestore.addEventListener("click", () => {
-          if (selectedIds.size === 0) return;
-          const now = Date.now();
-          notes.forEach((n) => {
-            if (selectedIds.has(n.id)) {
-              n.trashedAt = null;
-              n.updatedAt = now;
-            }
-          });
-          persistAllNotes(notes);
-          selectedIds.clear();
-          selectionMode = false;
-          renderAll();
-          showToast("Selected notes restored");
-          triggerLiveSyncIfConnected();
-        });
-
-        el.btnBulkTrash.addEventListener("click", () => {
-          if (selectedIds.size === 0) return;
-          const count = selectedIds.size;
-          if (currentTab === "trash") {
-            openConfirmDialog(
-              "Permanently Delete Selected?",
-              `Permanently erase ${count} selected note(s)? This cannot be undone.`,
-              () => {
-                const now = Date.now();
-                notes.forEach((n) => {
-                  if (selectedIds.has(n.id)) {
-                    n.deleted = true;
-                    n.title = "";
-                    n.description = "";
-                    n.body = "";
-                    n.updatedAt = now;
-                  }
-                });
-                if (activeNoteId && selectedIds.has(activeNoteId)) {
-                  activeNoteId = null;
-                  isEditing = false;
-                }
-                persistAllNotes(notes);
-                selectedIds.clear();
-                selectionMode = false;
-                renderAll();
-                showToast(`${count} note(s) permanently deleted`);
-                triggerLiveSyncIfConnected();
-              }
-            );
-          } else {
-            const now = Date.now();
-            notes.forEach((n) => {
-              if (selectedIds.has(n.id)) {
-                n.trashedAt = now;
-                n.updatedAt = now;
-              }
-            });
-            if (activeNoteId && selectedIds.has(activeNoteId)) {
-              activeNoteId = null;
-              isEditing = false;
-            }
-            persistAllNotes(notes);
-            selectedIds.clear();
-            selectionMode = false;
-            renderAll();
-            showToast(`${count} note(s) moved to Trash`);
-            triggerLiveSyncIfConnected();
-          }
-        });
-
-        // Empty Trash
-        el.btnEmptyTrash.addEventListener("click", () => {
-          const trashed = notes.filter((n) => !n.deleted && Boolean(n.trashedAt));
-          if (trashed.length === 0) return;
-          openConfirmDialog(
-            "Empty Trash?",
-            `Permanently delete all ${trashed.length} note(s) in Trash? This cannot be undone.`,
-            () => {
-              const now = Date.now();
-              trashed.forEach((n) => {
-                n.deleted = true;
-                n.title = "";
-                n.description = "";
-                n.body = "";
-                n.updatedAt = now;
-              });
-              if (activeNoteId) {
-                const active = notes.find((n) => n.id === activeNoteId);
-                if (!active || active.deleted) activeNoteId = null;
-              }
-              persistAllNotes(notes);
-              renderAll();
-              showToast("Trash emptied");
-              triggerLiveSyncIfConnected();
-            }
-          );
-        });
-
-        // Mobile Back Button
-        el.btnMobileBack.addEventListener("click", () => {
-          if (isEditing) {
-            saveEditingChanges();
-          }
-          document.body.classList.remove("mobile-detail-open");
-        });
-
-        // Reader / Editor Mode Switches
-        el.btnEnterEdit.addEventListener("click", enterEditingMode);
-        el.btnSaveEdit.addEventListener("click", saveEditingChanges);
-        el.btnCancelEdit.addEventListener("click", cancelEditingChanges);
-
-        // Single Note Rename / Restore / Delete
-        el.btnRenameNote.addEventListener("click", () => {
-          const note = notes.find((n) => n.id === activeNoteId && !n.deleted);
-          if (!note) return;
-          el.renameTitleInput.value = note.title || "";
-          el.renameDescInput.value = note.description || "";
-          el.renameModal.classList.add("open");
-          el.renameTitleInput.focus();
-        });
-
-        el.btnConfirmRename.addEventListener("click", () => {
-          const note = notes.find((n) => n.id === activeNoteId && !n.deleted);
-          if (!note) return;
-          note.title = el.renameTitleInput.value.trim() || "Untitled Note";
-          note.description = el.renameDescInput.value.trim();
-          note.updatedAt = Date.now();
-          persistNote(note);
-          el.renameModal.classList.remove("open");
-          renderAll();
-          showToast("Note renamed");
-          triggerLiveSyncIfConnected();
-        });
-
-        el.btnRestoreNote.addEventListener("click", () => {
-          if (activeNoteId) restoreNoteFromTrash(activeNoteId);
-        });
-
-        el.btnDeleteNote.addEventListener("click", () => {
-          const note = notes.find((n) => n.id === activeNoteId && !n.deleted);
-          if (!note) return;
-          if (note.trashedAt) {
-            openConfirmDialog(
-              "Delete Forever?",
-              `Permanently delete "${note.title || "Untitled Note"}"?`,
-              () => permanentlyDeleteNote(note.id)
-            );
-          } else {
-            moveNoteToTrash(note.id);
-          }
-        });
-
-        // Confirm Modal Proceed
-        el.btnConfirmProceed.addEventListener("click", () => {
-          el.confirmModal.classList.remove("open");
-          if (typeof pendingConfirmCallback === "function") {
-            pendingConfirmCallback();
-            pendingConfirmCallback = null;
-          }
-        });
-
-        // Close Modal Buttons
-        document.querySelectorAll("[data-close-modal]").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            const targetId = btn.getAttribute("data-close-modal");
-            document.getElementById(targetId).classList.remove("open");
-            if (targetId === "syncModal") stopCameraScanner();
-          });
-        });
-
-        // Settings Modal
-        el.btnOpenSettings.addEventListener("click", () => {
-          el.settingsModal.classList.add("open");
-        });
-
-        el.trashPurgeSelect.addEventListener("change", (e) => {
-          settings.trashPurgeDays = Number(e.target.value);
-          saveSettings();
-          runAutoPurgeTrash();
-          renderAll();
-          showToast("Trash auto-purge policy updated");
-        });
-
-        el.autoSyncSelect.addEventListener("change", (e) => {
-          settings.autoSyncMs = Number(e.target.value);
-          saveSettings();
-          restartAutoSyncTimer();
-          showToast("Auto-sync interval updated");
-        });
-
-        // Export / Import JSON
-        el.btnExportJson.addEventListener("click", () => {
-          const exportData = notes.filter((n) => !n.deleted);
-          const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: "application/json" });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement("a");
-          a.href = url;
-          a.download = `penc1l-backup-${new Date().toISOString().slice(0, 10)}.json`;
-          a.click();
-          URL.revokeObjectURL(url);
-          showToast("JSON backup downloaded");
-        });
-
-        el.btnImportJsonTrigger.addEventListener("click", () => {
-          el.importJsonFile.click();
-        });
-
-        el.importJsonFile.addEventListener("change", (e) => {
-          const file = e.target.files[0];
-          if (!file) return;
-          const reader = new FileReader();
-          reader.onload = (ev) => {
-            try {
-              const imported = JSON.parse(ev.target.result);
-              if (!Array.isArray(imported)) throw new Error("Invalid format");
-              const count = mergeIncomingNotes(imported);
-              showToast(`Imported ${count} note(s)`);
-            } catch (err) {
-              showToast("Invalid JSON backup file");
-            }
-          };
-          reader.readAsText(file);
-          e.target.value = "";
-        });
-
-        // Local Wi-Fi Sync Modal & Role Switching
-        el.btnOpenSync.addEventListener("click", () => {
-          // Auto-select Phone tab on mobile/portrait, Computer tab on desktop
-          if (document.body.classList.contains("is-mobile")) {
-            el.tabSyncClient.click();
-          } else {
-            el.tabSyncHost.click();
-          }
-          el.syncModal.classList.add("open");
-        });
-
-        el.tabSyncHost.addEventListener("click", () => {
-          stopCameraScanner();
-          el.tabSyncHost.classList.add("active");
-          el.tabSyncClient.classList.remove("active");
-          el.hostSyncPanel.style.display = "flex";
-          el.clientSyncPanel.style.display = "none";
-        });
-
-        el.tabSyncClient.addEventListener("click", () => {
-          el.tabSyncClient.classList.add("active");
-          el.tabSyncHost.classList.remove("active");
-          el.clientSyncPanel.style.display = "flex";
-          el.hostSyncPanel.style.display = "none";
-        });
-
-        el.btnGenerateHostQr.addEventListener("click", startHostQrFlow);
-        el.btnCopyHostTicket.addEventListener("click", () => {
-          if (currentHostToken) copyTextToClipboard(currentHostToken);
-        });
-        el.btnAcceptReply.addEventListener("click", acceptPhoneReplyCode);
-
-        el.btnStartCamera.addEventListener("click", startCameraScanner);
-        el.btnStopCamera.addEventListener("click", stopCameraScanner);
-        el.btnProcessManualTicket.addEventListener("click", () => {
-          const val = el.manualTicketInput.value.trim();
-          if (val) processScannedHostTicket(val);
-        });
-        el.btnCopyClientReply.addEventListener("click", () => {
-          const code = el.clientReplyCodeBox.textContent.trim();
-          if (code) copyTextToClipboard(code);
-        });
-
-        el.btnSyncNow.addEventListener("click", () => {
-          performTwoWaySyncExchange();
-          showToast("Manual sync triggered");
-        });
-
-        el.btnDisconnectPeer.addEventListener("click", () => {
-          closePeerConnection();
-          showToast("Disconnected from peer");
-        });
-      }
-
-      /* -----------------------------------------------------------------
-         12. INITIALIZATION BOOTSTRAP
-         ----------------------------------------------------------------- */
-      async function initApp() {
-        updateAdaptiveLayout();
-        loadSettings();
-        await initDatabase();
-        runAutoPurgeTrash();
-
-        // Seed a helpful welcome note only on very first launch
-        if (notes.length === 0) {
-          const welcomeNote = {
-            id: generateId(),
-            title: "Welcome to PENC1L",
-            description: "Plain-text notes with offline storage & local Wi-Fi QR sync",
-            body: "PENC1L stores all notes locally in your browser with zero cloud accounts.\n\n• Click 'Edit' above to switch from Reading Mode into Editing Mode.\n• Use 'Select' to manage or bulk-delete multiple notes.\n• Open 'Wi-Fi Sync' on your computer and phone to pair via QR code over your local router.",
-            updatedAt: Date.now(),
-            trashedAt: null,
-            deleted: false
-          };
-          persistNote(welcomeNote);
-        }
-
-        // Select first non-trashed note on desktop automatically
-        if (!document.body.classList.contains("is-mobile")) {
-          const first = getVisibleNotes()[0];
-          if (first) activeNoteId = first.id;
-        }
-
-        bindEvents();
-        renderAll();
-      }
-
-      window.addEventListener("DOMContentLoaded", initApp);
-    })();
-  </script>
+        } catch (err) {}
+      }, 250);
+    } catch (e) {
+      $('scanHintText').textContent = 'Allow camera permission to scan the QR code.';
+    }
+  }
+
+  $('btnSyncNow').addEventListener('click', syncWithBridge);
+  $('autoSyncInterval').addEventListener('change', startAutoSyncTimer);
+
+  function stopCamera() {
+    if (scanInterval) {
+      clearInterval(scanInterval);
+      scanInterval = null;
+    }
+    if (videoStream) {
+      videoStream.getTracks().forEach(t => t.stop());
+      videoStream = null;
+    }
+  }
+
+  loadData();
+  renderList();
+});
+</script>
 </body>
 </html>
