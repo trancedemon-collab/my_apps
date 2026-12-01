@@ -4,7 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>PENC1L</title>
-<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
 <style>
   :root {
     /* KDE Plasma Breeze Light */
@@ -401,9 +400,7 @@
     min-height: 240px;
   }
 
-  /* =========================================================
-     MOBILE APP VIEW (Portrait / Phone Screen — Large Controls)
-     ========================================================= */
+  /* Mobile / Portrait View */
   @media (max-width: 820px), (orientation: portrait) {
     html, body {
       font-size: 17px;
@@ -560,8 +557,8 @@
   }
 
   #qrImage {
-    width: 230px;
-    height: 230px;
+    width: 240px;
+    height: 240px;
     image-rendering: pixelated;
     display: block;
   }
@@ -599,7 +596,6 @@
 <body>
 
 <div id="app">
-  <!-- Top Bar -->
   <div class="toolbar">
     <div class="brand">
       <span>PENC1L</span>
@@ -611,9 +607,7 @@
     </div>
   </div>
 
-  <!-- Main Workspace -->
   <div id="workspace" class="workspace">
-    <!-- Sidebar / Mobile Home List -->
     <div class="sidebar" id="sidebar">
       <div class="sidebar-header">
         <div class="tab-row">
@@ -626,7 +620,6 @@
         </div>
       </div>
 
-      <!-- Bulk Actions -->
       <div id="bulkBar" class="bulk-bar">
         <div class="row">
           <button id="btnSelectAll">All</button>
@@ -641,7 +634,6 @@
         </div>
       </div>
 
-      <!-- Trash Settings -->
       <div id="trashBar" class="trash-bar">
         <div class="row">
           <span>Auto-purge:</span>
@@ -658,7 +650,6 @@
       <ul id="noteList" class="note-list"></ul>
     </div>
 
-    <!-- Detail / Reader / Editor View -->
     <div class="editor-pane" id="editorPane">
       <div id="editorToolbar" class="editor-toolbar hidden">
         <div class="row">
@@ -704,7 +695,6 @@
       <button id="btnModeScan" style="flex:1">2. Phone Scan</button>
     </div>
 
-    <!-- Host Section (No Camera Needed) -->
     <div id="hostSection" class="hidden" style="display:flex; flex-direction:column; gap:12px;">
       <p style="font-size:14px; color:var(--text-muted);">
         Scan this QR code with your phone's PENC1L app, then paste the reply code below:
@@ -719,13 +709,11 @@
       </div>
     </div>
 
-    <!-- Scanner Section (Phone Camera) -->
     <div id="scanSection" class="hidden" style="display:flex; flex-direction:column; gap:12px;">
-      <p style="font-size:15px; color:var(--text-muted);">
+      <p id="scanHintText" style="font-size:15px; color:var(--text-muted);">
         Point your phone camera at the QR code on your computer screen:
       </p>
       <video id="qrVideo" playsinline></video>
-      <canvas id="qrScanCanvas" class="hidden"></canvas>
       <div id="scanResultBox" class="hidden" style="display:flex; flex-direction:column; gap:10px;">
         <strong style="font-size:15px; color:var(--success);">QR Scanned! Send this reply code to your PC:</strong>
         <div id="compactAnswerOut" class="code-box"></div>
@@ -733,7 +721,6 @@
       </div>
     </div>
 
-    <!-- Connected Sync Controls -->
     <div id="connectedControls" class="hidden" style="display:flex; flex-direction:column; gap:12px; border-top:1px solid var(--border); padding-top:12px;">
       <div class="row" style="justify-content:space-between;">
         <span style="color:var(--success); font-weight:700;">● Linked over Wi-Fi</span>
@@ -754,14 +741,18 @@
 </div>
 
 <script>
-/* Minimal Zero-Dependency QR Code Generator (Byte mode, ECC Level L, Versions 1-10) */
+/* Self-Contained QR Encoder (Versions 1-14, ECC Level L) */
 const MiniQR = (() => {
   const EC_L = [
     null,
     [19,7,1],[34,10,1],[55,15,1],[80,20,1],[108,26,1],
-    [136,18,2],[156,20,2],[194,24,2],[232,30,2],[274,18,4]
+    [136,18,2],[156,20,2],[194,24,2],[232,30,2],[274,18,4],
+    [324,20,4],[370,24,4],[428,26,4],[461,30,4]
   ];
-  const ALIGN = [[],[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50]];
+  const ALIGN = [
+    [],[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50],
+    [6,30,54],[6,32,58],[6,34,62],[6,26,46,66]
+  ];
   const GF_EXP = new Uint8Array(512), GF_LOG = new Uint8Array(256);
   for (let i = 0, x = 1; i < 255; i++) {
     GF_EXP[i] = x; GF_LOG[x] = i;
@@ -793,13 +784,737 @@ const MiniQR = (() => {
     return res.slice(data.length);
   }
 
-  function encode(text) {
+  function toDataURL(text) {
     const bytes = new TextEncoder().encode(text);
     let ver = 1;
-    while (ver <= 10 && EC_L[ver][0] - 2 < bytes.length) ver++;
-    if (ver > 10) throw new Error('Data too long for QR');
+    while (ver < EC_L.length && EC_L[ver][0] - 3 < bytes.length) ver++;
+    if (ver >= EC_L.length) throw new Error('Payload too large');
 
     const [totalData, ecPerBlock, blocks] = EC_L[ver];
     const size = 17 + ver * 4;
     const bits = [];
-    const push = (v, n) => { for (let i = n - 1; i >= 0; i--) bits.push((v
+    const push = (v, n) => { for (let i = n - 1; i >= 0; i--) bits.push((v >> i) & 1); };
+
+    push(4, 4);
+    push(bytes.length, ver < 10 ? 8 : 16);
+    bytes.forEach(b => push(b, 8));
+    push(0, Math.min(4, totalData * 8 - bits.length));
+    while (bits.length % 8) bits.push(0);
+
+    const codewords = [];
+    for (let i = 0; i < bits.length; i += 8) {
+      let b = 0;
+      for (let j = 0; j < 8; j++) b = (b << 1) | bits[i + j];
+      codewords.push(b);
+    }
+    const pads = [0xec, 0x11];
+    for (let i = 0; codewords.length < totalData; i++) codewords.push(pads[i % 2]);
+
+    const shortBlockLen = Math.floor(totalData / blocks);
+    const longBlocks = totalData % blocks;
+    const dataBlocks = [], ecBlocks = [];
+    let offset = 0;
+    for (let b = 0; b < blocks; b++) {
+      const len = shortBlockLen + (b >= blocks - longBlocks ? 1 : 0);
+      const slice = codewords.slice(offset, offset + len);
+      offset += len;
+      dataBlocks.push(slice);
+      ecBlocks.push(rsEncode(slice, ecPerBlock));
+    }
+
+    const finalStream = [];
+    const maxDataLen = shortBlockLen + (longBlocks ? 1 : 0);
+    for (let i = 0; i < maxDataLen; i++)
+      for (let b = 0; b < blocks; b++) if (i < dataBlocks[b].length) finalStream.push(dataBlocks[b][i]);
+    for (let i = 0; i < ecPerBlock; i++)
+      for (let b = 0; b < blocks; b++) finalStream.push(ecBlocks[b][i]);
+
+    const grid = Array.from({ length: size }, () => new Int8Array(size).fill(-1));
+    const fixed = Array.from({ length: size }, () => new Uint8Array(size));
+    const setMod = (r, c, v, isFixed = true) => {
+      if (r >= 0 && r < size && c >= 0 && c < size) {
+        grid[r][c] = v ? 1 : 0;
+        if (isFixed) fixed[r][c] = 1;
+      }
+    };
+
+    const finder = (r, c) => {
+      for (let dr = -1; dr <= 7; dr++)
+        for (let dc = -1; dc <= 7; dc++) {
+          const on = dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6 &&
+            (dr === 0 || dr === 6 || dc === 0 || dc === 6 || (dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4));
+          setMod(r + dr, c + dc, on ? 1 : 0);
+        }
+    };
+    finder(0, 0); finder(0, size - 7); finder(size - 7, 0);
+
+    const ap = ALIGN[ver];
+    for (let i = 0; i < ap.length; i++)
+      for (let j = 0; j < ap.length; j++) {
+        if ((i === 0 && j === 0) || (i === 0 && j === ap.length - 1) || (i === ap.length - 1 && j === 0)) continue;
+        for (let dr = -2; dr <= 2; dr++)
+          for (let dc = -2; dc <= 2; dc++)
+            setMod(ap[i] + dr, ap[j] + dc, Math.max(Math.abs(dr), Math.abs(dc)) !== 1 ? 1 : 0);
+      }
+
+    for (let i = 8; i < size - 8; i++) {
+      setMod(6, i, i % 2 === 0 ? 1 : 0);
+      setMod(i, 6, i % 2 === 0 ? 1 : 0);
+    }
+    setMod(size - 8, 8, 1);
+
+    if (ver >= 7) {
+      const vbits = [0,0,0,0,0,0,0,0x07c94,0x085bc,0x09a99,0x0a4d3,0x0bbf6,0x0c762,0x0d847,0x0e60d][ver];
+      for (let i = 0; i < 18; i++) {
+        const bit = (vbits >> i) & 1;
+        setMod(Math.floor(i / 3), size - 11 + (i % 3), bit);
+        setMod(size - 11 + (i % 3), Math.floor(i / 3), bit);
+      }
+    }
+
+    for (let i = 0; i < 9; i++) {
+      if (i !== 6) { fixed[8][i] = 1; fixed[i][8] = 1; }
+    }
+    for (let i = 0; i < 8; i++) {
+      fixed[8][size - 1 - i] = 1;
+      fixed[size - 1 - i][8] = 1;
+    }
+
+    let bitIdx = 0;
+    let up = true;
+    for (let col = size - 1; col > 0; col -= 2) {
+      if (col === 6) col--;
+      for (let i = 0; i < size; i++) {
+        const r = up ? size - 1 - i : i;
+        for (let dx = 0; dx < 2; dx++) {
+          const c = col - dx;
+          if (!fixed[r][c]) {
+            const byte = finalStream[bitIdx >> 3] || 0;
+            const rawBit = (byte >> (7 - (bitIdx & 7))) & 1;
+            bitIdx++;
+            grid[r][c] = rawBit ^ (((r + c) % 2 === 0) ? 1 : 0);
+          }
+        }
+      }
+      up = !up;
+    }
+
+    const fmt = 0x77c4;
+    for (let i = 0; i < 15; i++) {
+      const bit = (fmt >> i) & 1;
+      if (i < 6) setMod(i, 8, bit, false);
+      else if (i < 8) setMod(i + 1, 8, bit, false);
+      else setMod(size - 15 + i, 8, bit, false);
+
+      if (i < 8) setMod(8, size - 1 - i, bit, false);
+      else if (i < 9) setMod(8, 15 - i, bit, false);
+      else setMod(8, 14 - i, bit, false);
+    }
+
+    const scale = 6, margin = 4;
+    const dim = (size + margin * 2) * scale;
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = dim;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, dim, dim);
+    ctx.fillStyle = '#000000';
+    for (let r = 0; r < size; r++)
+      for (let c = 0; c < size; c++)
+        if (grid[r][c] === 1)
+          ctx.fillRect((c + margin) * scale, (r + margin) * scale, scale, scale);
+    return canvas.toDataURL('image/png');
+  }
+
+  return { toDataURL };
+})();
+
+document.addEventListener('DOMContentLoaded', () => {
+  const STORAGE_KEY = 'penc1l_notes_v2';
+  const SETTINGS_KEY = 'penc1l_settings_v2';
+
+  let notes = [];
+  let settings = { autoPurgeDays: 7, autoSyncMs: 300000 };
+  let activeNoteId = null;
+  let currentTab = 'notes';
+  let isEditing = false;
+  let selectMode = false;
+  let selectedIds = new Set();
+
+  let pc = null;
+  let dc = null;
+  let autoSyncTimer = null;
+  let videoStream = null;
+  let scanInterval = null;
+
+  const $ = id => document.getElementById(id);
+  const workspace = $('workspace');
+  const noteListEl = $('noteList');
+  const searchInput = $('searchInput');
+  const editorToolbar = $('editorToolbar');
+  const emptyState = $('emptyState');
+  const readerView = $('readerView');
+  const editView = $('editView');
+
+  function loadData() {
+    try {
+      notes = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+      settings = { ...settings, ...(JSON.parse(localStorage.getItem(SETTINGS_KEY)) || {}) };
+    } catch (e) {
+      notes = [];
+    }
+    $('autoPurgeSelect').value = String(settings.autoPurgeDays);
+    $('autoSyncInterval').value = String(settings.autoSyncMs);
+    purgeExpiredTrash();
+  }
+
+  function saveData() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(notes));
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+    renderList();
+  }
+
+  function purgeExpiredTrash() {
+    const days = Number(settings.autoPurgeDays);
+    if (!days || days <= 0) return;
+    const cutoff = Date.now() - days * 86400000;
+    let changed = false;
+    notes.forEach(n => {
+      if (n.trashedAt && !n.deleted && n.trashedAt < cutoff) {
+        n.deleted = true;
+        n.updatedAt = Date.now();
+        changed = true;
+      }
+    });
+    if (changed) saveData();
+  }
+
+  function renderList() {
+    const q = searchInput.value.trim().toLowerCase();
+    const activeNotes = notes.filter(n => !n.deleted && !n.trashedAt);
+    const trashedNotes = notes.filter(n => !n.deleted && n.trashedAt);
+
+    $('countNotes').textContent = activeNotes.length;
+    $('countTrash').textContent = trashedNotes.length;
+
+    const pool = currentTab === 'notes' ? activeNotes : trashedNotes;
+    const filtered = pool
+      .filter(n => !q || (n.title + ' ' + n.desc + ' ' + n.body).toLowerCase().includes(q))
+      .sort((a, b) => b.updatedAt - a.updatedAt);
+
+    noteListEl.innerHTML = '';
+    noteListEl.classList.toggle('select-mode', selectMode);
+
+    filtered.forEach(note => {
+      const li = document.createElement('li');
+      li.className = 'note-item' + (note.id === activeNoteId ? ' active' : '');
+
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.className = 'note-checkbox';
+      cb.checked = selectedIds.has(note.id);
+      cb.addEventListener('click', e => {
+        e.stopPropagation();
+        if (cb.checked) selectedIds.add(note.id);
+        else selectedIds.delete(note.id);
+      });
+
+      const info = document.createElement('div');
+      info.className = 'note-info';
+
+      const title = document.createElement('div');
+      title.className = 'note-title';
+      title.textContent = note.title || 'Untitled Note';
+
+      const desc = document.createElement('div');
+      desc.className = 'note-desc';
+      desc.textContent = note.desc || note.body.slice(0, 60) || 'No content';
+
+      const meta = document.createElement('div');
+      meta.className = 'note-meta';
+      meta.textContent = new Date(note.updatedAt).toLocaleString();
+
+      info.append(title, desc, meta);
+      li.append(cb, info);
+
+      li.addEventListener('click', () => {
+        if (selectMode) {
+          cb.checked = !cb.checked;
+          if (cb.checked) selectedIds.add(note.id);
+          else selectedIds.delete(note.id);
+          return;
+        }
+        openNote(note.id);
+      });
+
+      noteListEl.appendChild(li);
+    });
+  }
+
+  function openNote(id) {
+    activeNoteId = id;
+    isEditing = false;
+    workspace.classList.add('mobile-note-open');
+    renderList();
+    renderEditor();
+  }
+
+  function renderEditor() {
+    const note = notes.find(n => n.id === activeNoteId && !n.deleted);
+    if (!note) {
+      editorToolbar.classList.add('hidden');
+      emptyState.classList.remove('hidden');
+      readerView.classList.add('hidden');
+      editView.classList.add('hidden');
+      workspace.classList.remove('mobile-note-open');
+      return;
+    }
+
+    editorToolbar.classList.remove('hidden');
+    emptyState.classList.add('hidden');
+
+    const inTrash = Boolean(note.trashedAt);
+    $('btnToggleEdit').classList.toggle('hidden', inTrash);
+    $('btnRenameNote').classList.toggle('hidden', inTrash);
+    $('btnRestoreNote').classList.toggle('hidden', !inTrash);
+    $('btnDeleteNote').textContent = inTrash ? 'Delete Forever' : 'Trash';
+
+    if (isEditing && !inTrash) {
+      $('btnToggleEdit').textContent = 'Save';
+      readerView.classList.add('hidden');
+      editView.classList.remove('hidden');
+      $('editTitle').value = note.title;
+      $('editDesc').value = note.desc;
+      $('editBody').value = note.body;
+    } else {
+      $('btnToggleEdit').textContent = 'Edit';
+      editView.classList.add('hidden');
+      readerView.classList.remove('hidden');
+      $('readTitle').textContent = note.title || 'Untitled Note';
+      $('readDesc').textContent = note.desc || '';
+      $('readDesc').classList.toggle('hidden', !note.desc);
+      $('readBody').textContent = note.body;
+    }
+  }
+
+  $('btnNewNote').addEventListener('click', () => {
+    if (currentTab === 'trash') switchTab('notes');
+    const note = {
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      title: 'New Note',
+      desc: '',
+      body: '',
+      updatedAt: Date.now(),
+      trashedAt: null,
+      deleted: false
+    };
+    notes.unshift(note);
+    saveData();
+    openNote(note.id);
+    isEditing = true;
+    renderEditor();
+    $('editTitle').focus();
+    $('editTitle').select();
+  });
+
+  $('btnToggleEdit').addEventListener('click', () => {
+    const note = notes.find(n => n.id === activeNoteId);
+    if (!note) return;
+    if (isEditing) {
+      note.title = $('editTitle').value.trim() || 'Untitled Note';
+      note.desc = $('editDesc').value.trim();
+      note.body = $('editBody').value;
+      note.updatedAt = Date.now();
+      saveData();
+    }
+    isEditing = !isEditing;
+    renderEditor();
+  });
+
+  $('btnRenameNote').addEventListener('click', () => {
+    const note = notes.find(n => n.id === activeNoteId);
+    if (!note) return;
+    const next = prompt('Rename note:', note.title);
+    if (next !== null && next.trim()) {
+      note.title = next.trim();
+      note.updatedAt = Date.now();
+      saveData();
+      renderEditor();
+    }
+  });
+
+  $('btnDeleteNote').addEventListener('click', () => {
+    const note = notes.find(n => n.id === activeNoteId);
+    if (!note) return;
+    if (note.trashedAt) note.deleted = true;
+    else note.trashedAt = Date.now();
+    note.updatedAt = Date.now();
+    activeNoteId = null;
+    saveData();
+    renderEditor();
+  });
+
+  $('btnRestoreNote').addEventListener('click', () => {
+    const note = notes.find(n => n.id === activeNoteId);
+    if (!note) return;
+    note.trashedAt = null;
+    note.updatedAt = Date.now();
+    activeNoteId = null;
+    saveData();
+    renderEditor();
+  });
+
+  $('btnMobileBack').addEventListener('click', () => {
+    if (isEditing) {
+      const note = notes.find(n => n.id === activeNoteId);
+      if (note) {
+        note.title = $('editTitle').value.trim() || 'Untitled Note';
+        note.desc = $('editDesc').value.trim();
+        note.body = $('editBody').value;
+        note.updatedAt = Date.now();
+        saveData();
+      }
+      isEditing = false;
+    }
+    activeNoteId = null;
+    workspace.classList.remove('mobile-note-open');
+    renderList();
+  });
+
+  function switchTab(tab) {
+    currentTab = tab;
+    activeNoteId = null;
+    selectedIds.clear();
+    $('tabNotes').classList.toggle('active-tab', tab === 'notes');
+    $('tabTrash').classList.toggle('active-tab', tab === 'trash');
+    $('trashBar').classList.toggle('visible', tab === 'trash');
+    $('bulkNotesActions').classList.toggle('hidden', tab !== 'notes');
+    $('bulkTrashActions').classList.toggle('hidden', tab !== 'trash');
+    renderList();
+    renderEditor();
+  }
+
+  $('tabNotes').addEventListener('click', () => switchTab('notes'));
+  $('tabTrash').addEventListener('click', () => switchTab('trash'));
+  searchInput.addEventListener('input', renderList);
+
+  $('btnSelectMode').addEventListener('click', () => {
+    selectMode = !selectMode;
+    selectedIds.clear();
+    $('btnSelectMode').textContent = selectMode ? 'Done' : 'Select';
+    $('bulkBar').classList.toggle('visible', selectMode);
+    renderList();
+  });
+
+  $('btnSelectAll').addEventListener('click', () => {
+    const pool = notes.filter(n => !n.deleted && (currentTab === 'notes' ? !n.trashedAt : n.trashedAt));
+    pool.forEach(n => selectedIds.add(n.id));
+    renderList();
+  });
+
+  $('btnSelectNone').addEventListener('click', () => {
+    selectedIds.clear();
+    renderList();
+  });
+
+  $('btnBulkTrash').addEventListener('click', () => {
+    const now = Date.now();
+    notes.forEach(n => { if (selectedIds.has(n.id)) { n.trashedAt = now; n.updatedAt = now; } });
+    selectedIds.clear();
+    saveData();
+  });
+
+  $('btnBulkRestore').addEventListener('click', () => {
+    const now = Date.now();
+    notes.forEach(n => { if (selectedIds.has(n.id)) { n.trashedAt = null; n.updatedAt = now; } });
+    selectedIds.clear();
+    saveData();
+  });
+
+  $('btnBulkPermDelete').addEventListener('click', () => {
+    const now = Date.now();
+    notes.forEach(n => { if (selectedIds.has(n.id)) { n.deleted = true; n.updatedAt = now; } });
+    selectedIds.clear();
+    saveData();
+  });
+
+  $('autoPurgeSelect').addEventListener('change', e => {
+    settings.autoPurgeDays = Number(e.target.value);
+    purgeExpiredTrash();
+    saveData();
+  });
+
+  $('btnEmptyTrash').addEventListener('click', () => {
+    const now = Date.now();
+    notes.forEach(n => { if (n.trashedAt && !n.deleted) { n.deleted = true; n.updatedAt = now; } });
+    saveData();
+  });
+
+  // --- Compact Local Wi-Fi WebRTC Sync ---
+  function packSDP(desc) {
+    const lines = desc.sdp.split(/\r?\n/);
+    let ufrag = '', pwd = '', fp = '', cand = '';
+    for (const l of lines) {
+      if (l.startsWith('a=ice-ufrag:')) ufrag = l.slice(12);
+      else if (l.startsWith('a=ice-pwd:')) pwd = l.slice(10);
+      else if (l.startsWith('a=fingerprint:sha-256 ')) fp = l.slice(22).replace(/:/g, '');
+      else if (l.startsWith('a=candidate:') && l.includes(' typ host ') && !cand) {
+        const p = l.split(' ');
+        cand = `${p[4]}:${p[5]}`;
+      }
+    }
+    return `${desc.type === 'offer' ? 'O' : 'A'}|${ufrag}|${pwd}|${fp}|${cand}`;
+  }
+
+  function unpackSDP(compact) {
+    const [kind, ufrag, pwd, fpHex, cand] = compact.trim().split('|');
+    const type = kind === 'O' ? 'offer' : 'answer';
+    const role = type === 'offer' ? 'actpass' : 'active';
+    const fpFormatted = fpHex.match(/.{2}/g).join(':').toUpperCase();
+    const [ip, port] = cand.split(':');
+    const sdp = [
+      'v=0',
+      'o=- 0 2 IN IP4 127.0.0.1',
+      's=-',
+      't=0 0',
+      'a=group:BUNDLE 0',
+      'a=msid-semantic: WMS',
+      'm=application 9 UDP/DTLS/SCTP webrtc-datachannel',
+      'c=IN IP4 0.0.0.0',
+      `a=ice-ufrag:${ufrag}`,
+      `a=ice-pwd:${pwd}`,
+      'a=ice-options:trickle',
+      `a=fingerprint:sha-256 ${fpFormatted}`,
+      `a=setup:${role}`,
+      'a=mid:0',
+      'a=sctp-port:5000',
+      `a=candidate:1 1 udp 2122260223 ${ip} ${port} typ host generation 0`,
+      ''
+    ].join('\r\n');
+    return { type, sdp };
+  }
+
+  function setupPeerConnection() {
+    if (pc) pc.close();
+    pc = new RTCPeerConnection({ iceServers: [] });
+
+    pc.ondatachannel = e => {
+      dc = e.channel;
+      wireDataChannel();
+    };
+
+    pc.onconnectionstatechange = () => {
+      if (pc.connectionState === 'connected') {
+        $('syncStatus').textContent = 'Wi-Fi Linked';
+        $('syncStatus').classList.add('connected');
+        $('connectedControls').classList.remove('hidden');
+        stopCamera();
+        triggerSync();
+        startAutoSyncTimer();
+      } else if (pc.connectionState === 'disconnected' || pc.connectionState === 'failed') {
+        $('syncStatus').textContent = 'Offline';
+        $('syncStatus').classList.remove('connected');
+      }
+    };
+  }
+
+  function wireDataChannel() {
+    dc.onopen = () => triggerSync();
+    dc.onmessage = e => {
+      try {
+        const msg = JSON.parse(e.data);
+        if (msg.type === 'SYNC_NOTES' && Array.isArray(msg.notes)) {
+          mergeRemoteNotes(msg.notes);
+        }
+      } catch (err) {}
+    };
+  }
+
+  function triggerSync() {
+    if (dc && dc.readyState === 'open') {
+      dc.send(JSON.stringify({ type: 'SYNC_NOTES', notes }));
+    }
+  }
+
+  function mergeRemoteNotes(remoteNotes) {
+    let changed = false;
+    const map = new Map(notes.map(n => [n.id, n]));
+    for (const r of remoteNotes) {
+      const local = map.get(r.id);
+      if (!local || r.updatedAt > local.updatedAt) {
+        map.set(r.id, r);
+        changed = true;
+      }
+    }
+    if (changed) {
+      notes = Array.from(map.values());
+      saveData();
+      renderEditor();
+    }
+  }
+
+  function startAutoSyncTimer() {
+    if (autoSyncTimer) clearInterval(autoSyncTimer);
+    const ms = Number($('autoSyncInterval').value);
+    settings.autoSyncMs = ms;
+    saveData();
+    if (ms > 0) autoSyncTimer = setInterval(triggerSync, ms);
+  }
+
+  $('btnSync').addEventListener('click', () => {
+    $('syncModal').classList.add('open');
+    if (window.innerWidth <= 820 || window.innerHeight > window.innerWidth) {
+      startPhoneScanner();
+    } else {
+      startDesktopHost();
+    }
+  });
+
+  $('btnCloseSync').addEventListener('click', () => {
+    stopCamera();
+    $('syncModal').classList.remove('open');
+  });
+
+  $('btnModeHost').addEventListener('click', startDesktopHost);
+  $('btnModeScan').addEventListener('click', startPhoneScanner);
+
+  async function startDesktopHost() {
+    stopCamera();
+    $('hostSection').classList.remove('hidden');
+    $('scanSection').classList.add('hidden');
+    $('btnModeHost').classList.add('primary');
+    $('btnModeScan').classList.remove('primary');
+    $('qrStatusText').textContent = 'Generating QR code...';
+    $('qrStatusText').classList.remove('hidden');
+    $('qrImage').classList.add('hidden');
+
+    try {
+      setupPeerConnection();
+      dc = pc.createDataChannel('penc1l-sync');
+      wireDataChannel();
+
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+
+      await new Promise(resolve => {
+        if (pc.iceGatheringState === 'complete') resolve();
+        else {
+          const t = setTimeout(resolve, 1500);
+          pc.onicegatheringstatechange = () => {
+            if (pc.iceGatheringState === 'complete') {
+              clearTimeout(t);
+              resolve();
+            }
+          };
+        }
+      });
+
+      const compactOffer = packSDP(pc.localDescription);
+      const dataUrl = MiniQR.toDataURL(compactOffer);
+      $('qrImage').src = dataUrl;
+      $('qrImage').classList.remove('hidden');
+      $('qrStatusText').classList.add('hidden');
+    } catch (err) {
+      $('qrStatusText').textContent = 'QR Error: ' + err.message;
+    }
+  }
+
+  $('btnHostConnect').addEventListener('click', async () => {
+    const raw = $('hostAnswerInput').value.trim();
+    if (!raw || !pc) return;
+    try {
+      const answerDesc = unpackSDP(raw);
+      await pc.setRemoteDescription(answerDesc);
+    } catch (e) {
+      alert('Invalid reply code. Please check and try again.');
+    }
+  });
+
+  async function startPhoneScanner() {
+    $('hostSection').classList.add('hidden');
+    $('scanSection').classList.remove('hidden');
+    $('scanResultBox').classList.add('hidden');
+    $('btnModeScan').classList.add('primary');
+    $('btnModeHost').classList.remove('primary');
+
+    if (!('BarcodeDetector' in window)) {
+      $('scanHintText').textContent = 'Camera QR detection is not supported in this browser. Open in Chrome/Edge on Android.';
+      return;
+    }
+
+    try {
+      const detector = new BarcodeDetector({ formats: ['qr_code'] });
+      videoStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+      const video = $('qrVideo');
+      video.srcObject = videoStream;
+      await video.play();
+
+      scanInterval = setInterval(async () => {
+        if (!videoStream || video.readyState < 2) return;
+        try {
+          const codes = await detector.detect(video);
+          for (const c of codes) {
+            if (c.rawValue && c.rawValue.startsWith('O|')) {
+              stopCamera();
+              handleScannedOffer(c.rawValue);
+              return;
+            }
+          }
+        } catch (err) {}
+      }, 250);
+    } catch (e) {
+      $('scanHintText').textContent = 'Camera permission denied or unavailable over HTTP. Ensure site uses HTTPS (GitHub Pages).';
+    }
+  }
+
+  async function handleScannedOffer(compactOffer) {
+    setupPeerConnection();
+    const offerDesc = unpackSDP(compactOffer);
+    await pc.setRemoteDescription(offerDesc);
+    const answer = await pc.createAnswer();
+    await pc.setLocalDescription(answer);
+
+    await new Promise(resolve => {
+      if (pc.iceGatheringState === 'complete') resolve();
+      else {
+        const t = setTimeout(resolve, 1500);
+        pc.onicegatheringstatechange = () => {
+          if (pc.iceGatheringState === 'complete') {
+            clearTimeout(t);
+            resolve();
+          }
+        };
+      }
+    });
+
+    const compactAnswer = packSDP(pc.localDescription);
+    $('compactAnswerOut').textContent = compactAnswer;
+    $('scanResultBox').classList.remove('hidden');
+  }
+
+  $('btnCopyAnswer').addEventListener('click', () => {
+    navigator.clipboard.writeText($('compactAnswerOut').textContent);
+    $('btnCopyAnswer').textContent = 'Copied!';
+    setTimeout(() => ($('btnCopyAnswer').textContent = 'Copy Reply Code'), 1500);
+  });
+
+  $('btnSyncNow').addEventListener('click', triggerSync);
+  $('autoSyncInterval').addEventListener('change', startAutoSyncTimer);
+
+  function stopCamera() {
+    if (scanInterval) {
+      clearInterval(scanInterval);
+      scanInterval = null;
+    }
+    if (videoStream) {
+      videoStream.getTracks().forEach(t => t.stop());
+      videoStream = null;
+    }
+  }
+
+  loadData();
+  renderList();
+});
+</script>
+</body>
+</html>
