@@ -1,0 +1,1179 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Apps Hub — trancedemon-collab/my_apps</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- Google Model Viewer for interactive 3D GLB previews -->
+  <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.4.0/model-viewer.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              400: '#818cf8',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Custom subtle scrollbars and smooth transitions */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.3);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.5);
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    model-viewer {
+      width: 100%;
+      height: 100%;
+      background-color: transparent;
+      --poster-color: transparent;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200 selection:bg-indigo-500 selection:text-white">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-30 backdrop-blur-xl bg-white/85 dark:bg-slate-950/85 border-b border-slate-200/80 dark:border-slate-800/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        
+        <!-- Brand / Repo Identity -->
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3.5">
+            <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 p-0.5 shadow-lg shadow-indigo-500/20 flex-shrink-0">
+              <div class="w-full h-full bg-white dark:bg-slate-950 rounded-[14px] flex items-center justify-center">
+                <svg class="w-6 h-6 text-indigo-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+                </svg>
+              </div>
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-slate-900 to-slate-600 dark:from-white dark:to-slate-300 bg-clip-text text-transparent">
+                  My Apps Hub
+                </h1>
+                <span id="total-count-badge" class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
+                  0 items
+                </span>
+              </div>
+              <div class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                <a href="https://github.com/trancedemon-collab/my_apps" target="_blank" rel="noopener noreferrer" class="hover:text-indigo-500 dark:hover:text-indigo-400 transition-colors flex items-center gap-1 font-mono">
+                  <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/></svg>
+                  trancedemon-collab/my_apps
+                </a>
+                <span>•</span>
+                <a href="https://trancedemon-collab.github.io/my_apps/" target="_blank" rel="noopener noreferrer" class="hover:text-indigo-500 dark:hover:text-indigo-400 transition-colors hidden sm:inline">
+                  GitHub Pages
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <!-- Mobile Theme Toggle -->
+          <button id="theme-toggle-mobile" aria-label="Toggle Dark Mode" class="md:hidden p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
+            <svg class="w-5 h-5 hidden dark:block text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+            <svg class="w-5 h-5 block dark:hidden text-slate-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+          </button>
+        </div>
+
+        <!-- Action Controls -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <!-- Add Custom Item Button -->
+          <button id="open-add-modal-btn" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm shadow-indigo-500/25 transition-all active:scale-[0.98]">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            <span>Add App / File</span>
+          </button>
+
+          <!-- Download Updated index.html Button -->
+          <button id="download-html-btn" title="Exports a standalone index.html with all your custom additions baked in!" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-emerald-600/10 hover:bg-emerald-600/20 text-emerald-700 dark:text-emerald-400 border border-emerald-600/25 transition-all active:scale-[0.98]">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            <span>Download index.html</span>
+          </button>
+
+          <!-- Desktop Theme Toggle -->
+          <button id="theme-toggle-desktop" aria-label="Toggle Dark Mode" class="hidden md:inline-flex p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200/70 dark:border-slate-700/70 transition-colors">
+            <svg class="w-5 h-5 hidden dark:block text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+            <svg class="w-5 h-5 block dark:hidden text-slate-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Search & Filter Bar -->
+      <div class="mt-4 flex flex-col lg:flex-row lg:items-center gap-3">
+        <!-- Search Input -->
+        <div class="relative flex-1">
+          <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+          </div>
+          <input 
+            type="text" 
+            id="search-input" 
+            placeholder="Search apps, scripts, APKs, 3D models, filenames... (Press / to focus)" 
+            class="w-full pl-10 pr-10 py-2.5 rounded-xl bg-slate-100/80 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition-all"
+          />
+          <button id="clear-search-btn" class="hidden absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Category Filter Pills -->
+        <div id="category-tabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 lg:pb-0">
+          <!-- Populated dynamically via JS -->
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Grid -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    
+    <!-- Custom Items Banner (shown only when localStorage custom items exist) -->
+    <div id="custom-items-banner" class="hidden mb-6 p-3.5 rounded-2xl bg-indigo-500/10 border border-indigo-500/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 text-sm text-indigo-800 dark:text-indigo-200">
+        <span class="flex h-2.5 w-2.5 rounded-full bg-indigo-500 animate-pulse"></span>
+        <span>You have <strong id="custom-items-count">0</strong> custom item(s) saved in your browser. Click <strong>Download index.html</strong> to save a permanent copy with these items included.</span>
+      </div>
+      <button id="clear-custom-btn" class="self-start sm:self-auto text-xs font-semibold px-3 py-1.5 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20 transition-colors">
+        Clear Browser Additions
+      </button>
+    </div>
+
+    <!-- Results Status Bar -->
+    <div class="flex items-center justify-between mb-4 text-xs text-slate-500 dark:text-slate-400">
+      <p id="results-summary">Showing all items</p>
+      <div class="flex items-center gap-2">
+        <label for="sort-select" class="sr-only">Sort by</label>
+        <select id="sort-select" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500/40">
+          <option value="default">Sort: Category Order</option>
+          <option value="az">Sort: Name (A → Z)</option>
+          <option value="za">Sort: Name (Z → A)</option>
+          <option value="ext">Sort: File Type</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Cards Container -->
+    <div id="cards-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+      <!-- Cards injected dynamically -->
+    </div>
+
+    <!-- Empty Search State -->
+    <div id="empty-state" class="hidden py-16 text-center">
+      <div class="w-16 h-16 mx-auto rounded-2xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-center text-slate-400 mb-4">
+        <svg class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+      </div>
+      <h3 class="text-base font-bold text-slate-900 dark:text-white">No matching apps or files found</h3>
+      <p class="text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-md mx-auto">Try adjusting your search query or switching to a different category tab.</p>
+      <button id="reset-filters-btn" class="mt-4 px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-500 transition-colors">
+        Reset Filters
+      </button>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-200/80 dark:border-slate-800/80 py-6 mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500 dark:text-slate-400">
+      <p>Dashboard for <span class="font-mono text-slate-700 dark:text-slate-300">trancedemon-collab/my_apps</span> • Hosted on GitHub Pages</p>
+      <div class="flex items-center gap-4">
+        <a href="https://github.com/trancedemon-collab/my_apps" target="_blank" rel="noopener noreferrer" class="hover:text-indigo-500 transition-colors">Repository</a>
+        <a href="https://github.com/trancedemon-collab/my_apps/commits/main" target="_blank" rel="noopener noreferrer" class="hover:text-indigo-500 transition-colors">Commits</a>
+        <button id="footer-add-btn" class="hover:text-indigo-500 transition-colors">+ Add New Entry</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: ADD CUSTOM APP / FILE                                        -->
+  <!-- ===================================================================== -->
+  <div id="add-modal" class="hidden fixed inset-0 z-50 overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+    <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:p-0">
+      <!-- Backdrop -->
+      <div id="add-modal-backdrop" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm transition-opacity"></div>
+
+      <!-- Modal Panel -->
+      <div class="relative inline-block w-full max-w-lg p-6 my-8 overflow-hidden text-left align-middle transition-all transform bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl rounded-2xl">
+        <div class="flex items-center justify-between pb-4 border-b border-slate-200 dark:border-slate-800">
+          <div>
+            <h3 class="text-lg font-bold text-slate-900 dark:text-white" id="modal-title">Add App or File to Hub</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Saved immediately in your browser & included when exporting <code class="font-mono text-indigo-500">index.html</code>.</p>
+          </div>
+          <button id="close-add-modal-btn" class="p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+
+        <form id="add-item-form" class="mt-4 space-y-4">
+          <!-- Display Title -->
+          <div>
+            <label for="item-title" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1.5">Display Title *</label>
+            <input type="text" id="item-title" required placeholder="e.g., Super Audio Synth" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+
+          <!-- Category Selection -->
+          <div>
+            <label for="item-category" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1.5">Category *</label>
+            <select id="item-category" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="Web Apps">Web Apps (GitHub Pages Live)</option>
+              <option value="Android APKs">Android APKs (/apk/)</option>
+              <option value="Python Apps">Python Apps & Archives (/python/ or root)</option>
+              <option value="3D Models">3D Models (/glb/)</option>
+              <option value="Docs & Assets">Docs, Archives & Assets</option>
+            </select>
+          </div>
+
+          <!-- Repository Path -->
+          <div>
+            <label for="item-path" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1.5">Repository File Path *</label>
+            <input type="text" id="item-path" required placeholder="e.g., audio_synth.html or apk/MyApp.apk" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <p id="path-helper-text" class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Relative to repo root <code class="font-mono">trancedemon-collab/my_apps/</code></p>
+          </div>
+
+          <!-- Optional Description -->
+          <div>
+            <label for="item-desc" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1.5">Short Note / Badge Override (Optional)</label>
+            <input type="text" id="item-desc" placeholder="e.g., v2.0 release or WebAudio tool" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+
+          <!-- Live URL Preview Box -->
+          <div class="p-3 rounded-xl bg-slate-100 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 text-xs space-y-1">
+            <div class="font-semibold text-slate-600 dark:text-slate-400">Generated Primary Link Preview:</div>
+            <div id="preview-primary-url" class="font-mono text-indigo-600 dark:text-indigo-400 break-all">https://trancedemon-collab.github.io/my_apps/</div>
+          </div>
+
+          <!-- Form Buttons -->
+          <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-200 dark:border-slate-800">
+            <button type="button" id="cancel-add-modal-btn" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+              Cancel
+            </button>
+            <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm shadow-indigo-500/25 transition-colors">
+              Save to Dashboard
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: 3D MODEL VIEWER PREVIEW                                      -->
+  <!-- ===================================================================== -->
+  <div id="model-modal" class="hidden fixed inset-0 z-50 overflow-y-auto" aria-labelledby="model-modal-title" role="dialog" aria-modal="true">
+    <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:p-0">
+      <div id="model-modal-backdrop" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md transition-opacity"></div>
+
+      <div class="relative inline-block w-full max-w-3xl p-5 my-8 overflow-hidden text-left align-middle transition-all transform bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl rounded-2xl">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
+          <div class="flex items-center gap-2.5">
+            <span class="px-2.5 py-1 text-xs font-mono font-bold rounded-lg bg-purple-500/15 text-purple-600 dark:text-purple-400 border border-purple-500/25">3D GLB</span>
+            <h3 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white" id="model-modal-title">3D Model Preview</h3>
+          </div>
+          <button id="close-model-modal-btn" class="p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+
+        <!-- 3D Viewport -->
+        <div class="relative w-full h-[360px] sm:h-[440px] mt-4 rounded-xl bg-gradient-to-b from-slate-100 to-slate-200 dark:from-slate-950 dark:to-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden">
+          <model-viewer 
+            id="glb-viewer" 
+            src="" 
+            alt="3D Model Preview" 
+            auto-rotate 
+            camera-controls 
+            shadow-intensity="1" 
+            exposure="1"
+            environment-image="neutral"
+            ar>
+            <div slot="poster" class="w-full h-full flex flex-col items-center justify-center text-slate-500 dark:text-slate-400 gap-2">
+              <div class="w-8 h-8 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin"></div>
+              <span class="text-xs font-medium">Loading 3D Mesh...</span>
+            </div>
+          </model-viewer>
+          <div class="absolute bottom-3 left-3 px-2.5 py-1 rounded-lg bg-black/50 backdrop-blur-md text-[11px] text-white/90 pointer-events-none">
+            Drag to rotate • Scroll to zoom • Right-click to pan
+          </div>
+        </div>
+
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+          <span id="model-raw-path" class="text-xs font-mono text-slate-500 dark:text-slate-400 truncate max-w-md"></span>
+          <div class="flex items-center gap-2">
+            <a id="model-github-link" href="#" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
+              View on GitHub
+            </a>
+            <a id="model-download-link" href="#" download class="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition-colors">
+              Download Raw File
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- APPLICATION LOGIC & REPOSITORY DATA                                   -->
+  <!-- ===================================================================== -->
+  <script>
+    /**
+     * =========================================================================
+     * REPOSITORY CONFIGURATION
+     * =========================================================================
+     */
+    const REPO_CONFIG = {
+      owner: 'trancedemon-collab',
+      repo: 'my_apps',
+      branch: 'main',
+      pagesBaseUrl: 'https://trancedemon-collab.github.io/my_apps/',
+      githubBlobBaseUrl: 'https://github.com/trancedemon-collab/my_apps/blob/main/',
+      rawBaseUrl: 'https://raw.githubusercontent.com/trancedemon-collab/my_apps/main/'
+    };
+
+    const CATEGORIES = [
+      'All',
+      'Web Apps',
+      'Android APKs',
+      'Python Apps',
+      '3D Models',
+      'Docs & Assets'
+    ];
+
+    /**
+     * =========================================================================
+     * MASTER REPOSITORY ITEMS ARRAY (`REPO_ITEMS`)
+     * =========================================================================
+     * How to manually add or edit items:
+     * Each object in `REPO_ITEMS` supports:
+     * - title:    Display name shown on the card
+     * - path:     Exact path inside the repository (e.g., "3d_pose.html" or "apk/UltraEQ.apk")
+     * - category: One of: "Web Apps", "Android APKs", "Python Apps", "3D Models", "Docs & Assets"
+     * - note:     (Optional) Extra subtitle or version note
+     * - ext:      (Optional) Explicit file extension badge override (e.g., "GLB", "TXT")
+     */
+    /* REPO_ITEMS_START */
+    const REPO_ITEMS = [
+      // -----------------------------------------------------------------------
+      // 1. WEB APPS (GitHub Pages Live + GitHub Source)
+      // -----------------------------------------------------------------------
+      { title: "3D Pose Studio", path: "3d_pose.html", category: "Web Apps" },
+      { title: "Funds Manager", path: "Funds.html", category: "Web Apps" },
+      { title: "AI Video Prompt Builder", path: "ai_video_prompt_builder.html", category: "Web Apps" },
+      { title: "App Tabs", path: "app_tabs.html", category: "Web Apps" },
+      { title: "AutoLuma", path: "autoluma.html", category: "Web Apps" },
+      { title: "Beat 'Em Up Game Tuner", path: "beatemup_game_tuner.html", category: "Web Apps" },
+      { title: "Billy", path: "billy.html", category: "Web Apps" },
+      { title: "ClipStitch", path: "clipstitch.html", category: "Web Apps" },
+      { title: "CV JSON Editor", path: "cv_json_editor.html", category: "Web Apps" },
+      { title: "CWK Thanks", path: "cwk-thanks.html", category: "Web Apps" },
+      { title: "GitHub Link Generator", path: "github_link_generator.html", category: "Web Apps" },
+      { title: "GTK Grocery Builder", path: "gtk_grocery_builder.html", category: "Web Apps" },
+      { title: "GTK Lite Infinite Sticky Notes Dashboard", path: "gtk_lite_infinite_sticky_notes_dashboard.html", category: "Web Apps" },
+      { title: "GTK Vector Studio", path: "gtk_vector_studio.html", category: "Web Apps" },
+      { title: "Height Calculator", path: "height_calculator.html", category: "Web Apps" },
+      { title: "Image Sequencer", path: "image_sequencer.html", category: "Web Apps" },
+      { title: "Images Gallery", path: "images.html", category: "Web Apps" },
+      { title: "Index Gallery", path: "index-gallery.html", category: "Web Apps" },
+      { title: "Main Index", path: "index.html", category: "Web Apps" },
+      { title: "JSON Player", path: "jsonplayer.html", category: "Web Apps" },
+      { title: "Maize Chase", path: "maizechase.html", category: "Web Apps" },
+      { title: "Markdown WYSIWYG Editor", path: "markdown_wysiwyg_editor.html", category: "Web Apps" },
+      { title: "My Form Filler", path: "my_form_filler.html", category: "Web Apps" },
+      { title: "Neat Movie Storyboarder", path: "neat_movie_storyboarder.html", category: "Web Apps" },
+      { title: "Penc1l", path: "penc1l.html", category: "Web Apps" },
+      { title: "Penc1l 2", path: "penc1l_2.html", category: "Web Apps" },
+      { title: "PNG Compressor", path: "png_compressor.html", category: "Web Apps" },
+      { title: "Portfolio", path: "portfolio.html", category: "Web Apps" },
+      { title: "Portfolio Videos", path: "portfolio_videos.html", category: "Web Apps" },
+      { title: "Quick Video Maker", path: "quick_video_maker.html", category: "Web Apps" },
+      { title: "Random Melody Studio", path: "random_melody_studio.html", category: "Web Apps" },
+      { title: "Ref Sheet Maker", path: "ref_sheet_maker.html", category: "Web Apps" },
+      { title: "Research", path: "research.html", category: "Web Apps" },
+      { title: "Resume GTK", path: "resume_gtk.html", category: "Web Apps" },
+      { title: "Rigged Vector Posing Studio", path: "rigged_vector_posing_studio.html", category: "Web Apps" },
+      { title: "SB Extractor", path: "sb_extractor.html", category: "Web Apps" },
+      { title: "SimpleDAW", path: "simpledaw.html", category: "Web Apps" },
+      { title: "Storyboarder", path: "storyboarder.html", category: "Web Apps" },
+      { title: "TV Show Tracker", path: "tv_show_tracker.html", category: "Web Apps" },
+      { title: "UltraEQ Web", path: "ultraeq.html", category: "Web Apps" },
+      { title: "Vector Animator", path: "vector_animator.html", category: "Web Apps" },
+      { title: "Vector Sketch", path: "vector_sketch.html", category: "Web Apps" },
+      { title: "Video Prompt Optimizer", path: "video_prompt_optimizer.html", category: "Web Apps" },
+      { title: "Videos", path: "videos.html", category: "Web Apps" },
+
+      // -----------------------------------------------------------------------
+      // 2. ANDROID APPS (APKs from /apk/)
+      // -----------------------------------------------------------------------
+      { title: "HourPip v1.0", path: "apk/HourPip-v1.0.apk", category: "Android APKs", note: "Android Package" },
+      { title: "Scratchpad v1.0.0", path: "apk/Scratchpad-v1.0.0.apk", category: "Android APKs", note: "Android Package" },
+      { title: "UltraEQ", path: "apk/UltraEQ.apk", category: "Android APKs", note: "Android Package" },
+      { title: "UltraEQ v02", path: "apk/UltraEQ_v02.apk", category: "Android APKs", note: "Android Package" },
+      { title: "APK Release Notes", path: "apk/readme.txt", category: "Android APKs", note: "Notes" },
+
+      // -----------------------------------------------------------------------
+      // 3. PYTHON APPS & ARCHIVES (from /python/ and root)
+      // -----------------------------------------------------------------------
+      { title: "Alarm", path: "python/alarm.py", category: "Python Apps" },
+      { title: "Beeps", path: "python/beeps.py", category: "Python Apps" },
+      { title: "Chime", path: "python/chime.py", category: "Python Apps" },
+      { title: "CPU Temp", path: "python/cpu_temp.py", category: "Python Apps" },
+      { title: "Fnamer", path: "python/fnamer.py", category: "Python Apps" },
+      { title: "Notepad (1)", path: "python/notepad (1).py", category: "Python Apps" },
+      { title: "Quicknote", path: "python/quicknote.py", category: "Python Apps" },
+      { title: "Screentime", path: "python/screentime.py", category: "Python Apps" },
+      { title: "Timer (Root)", path: "timer.py", category: "Python Apps", note: "Root Script" },
+      { title: "Gemini Eyes Archive", path: "python/Gemini_Eyes.zip", category: "Python Apps" },
+      { title: "Timer Archive", path: "python/Timer.zip", category: "Python Apps" },
+      { title: "CPU Temp Alarm Archive", path: "python/cpu_temp_alarm.zip", category: "Python Apps" },
+      { title: "Macr0s Archive", path: "python/macr0s.zip", category: "Python Apps" },
+      { title: "Quicknote Archive", path: "python/quicknote.zip", category: "Python Apps" },
+      { title: "STB Archive", path: "python/stb.zip", category: "Python Apps" },
+      { title: "Storyboarder Archive", path: "python/storyboarder.zip", category: "Python Apps" },
+      { title: "Python Folder Readme", path: "python/readme.txt", category: "Python Apps", note: "Notes" },
+
+      // -----------------------------------------------------------------------
+      // 4. 3D MODELS (GLB files from /glb/)
+      // -----------------------------------------------------------------------
+      { title: "Lexa Drake", path: "glb/Lexa_Drake.glb", category: "3D Models" },
+      { title: "Carmilla", path: "glb/carmilla.glb", category: "3D Models" },
+      { title: "Demon", path: "glb/demon.glb", category: "3D Models" },
+      { title: "Test Model", path: "glb/test", category: "3D Models", ext: "GLB", note: "glb/test" },
+
+      // -----------------------------------------------------------------------
+      // 5. DOCS, ARCHIVES & ASSETS (Excluding /gif/)
+      // -----------------------------------------------------------------------
+      { title: "Ephemeral Zoom", path: "ephemeral-zoom.zip", category: "Docs & Assets", note: "Browser Extension · ZIP — Browser extension for automatic per-tab zoom reset, page-width auto-fit, and readability font scaling" },
+      { title: "AI Cinematic Video Prompting Master Workflow V3", path: "AI_Cinematic_Video_Prompting_Master_Workflow_V3.md", category: "Docs & Assets" },
+      { title: "Repository README", path: "README.md", category: "Docs & Assets" },
+      { title: "AutoLuma Archive", path: "autoluma.zip", category: "Docs & Assets" },
+      { title: "Hiberlite Archive (Nov 24, 2026)", path: "hiberlite-nov-24-2026-4-32-13-pm.zip", category: "Docs & Assets" },
+      { title: "YT Lite Archive", path: "yt_lite.zip", category: "Docs & Assets" },
+      { title: "AutoLuma Preview", path: "autoluma.png", category: "Docs & Assets" },
+      { title: "Billy Punching Sprite", path: "billy-punching.png", category: "Docs & Assets" },
+      { title: "Billy Standing Sprite", path: "billy-standing.png", category: "Docs & Assets" },
+      { title: "Timer Vector Icon", path: "timer.svg", category: "Docs & Assets" },
+      { title: "UltraEQ Web Screenshot", path: "ultraeq_web.png", category: "Docs & Assets" }
+    ];
+    /* REPO_ITEMS_END */
+
+    // =========================================================================
+    // STATE MANAGEMENT
+    // =========================================================================
+    const STORAGE_KEY = 'my_apps_hub_custom_items_v1';
+    const THEME_KEY = 'my_apps_hub_theme_v1';
+
+    let state = {
+      activeCategory: 'All',
+      searchQuery: '',
+      sortBy: 'default',
+      customItems: []
+    };
+
+    // Load custom items from localStorage safely
+    function loadCustomItems() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed)) {
+            state.customItems = parsed.map(item => ({ ...item, isCustom: true }));
+          }
+        }
+      } catch (err) {
+        console.warn('Could not load custom items from localStorage:', err);
+      }
+    }
+
+    function saveCustomItems() {
+      try {
+        const toStore = state.customItems.map(({ isCustom, ...rest }) => rest);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(toStore));
+      } catch (err) {
+        console.warn('Could not save custom items to localStorage:', err);
+      }
+    }
+
+    function getAllItems() {
+      return [...REPO_ITEMS, ...state.customItems];
+    }
+
+    // =========================================================================
+    // URL & FILE TYPE HELPERS
+    // =========================================================================
+    function encodeRepoPath(rawPath) {
+      // Clean leading slashes and encode spaces/special characters per path segment
+      const cleaned = rawPath.replace(/^\/+/, '');
+      return cleaned
+        .split('/')
+        .map(segment => encodeURIComponent(segment))
+        .join('/');
+    }
+
+    function getItemUrls(item) {
+      const encodedPath = encodeRepoPath(item.path);
+      const githubUrl = `${REPO_CONFIG.githubBlobBaseUrl}${encodedPath}`;
+      const rawUrl = `${REPO_CONFIG.rawBaseUrl}${encodedPath}`;
+      const pagesUrl = `${REPO_CONFIG.pagesBaseUrl}${encodedPath}`;
+
+      if (item.category === 'Web Apps') {
+        return {
+          primaryUrl: pagesUrl,
+          primaryLabel: 'Open Live',
+          secondaryUrl: githubUrl,
+          secondaryLabel: 'Source',
+          copyUrl: pagesUrl,
+          rawUrl: rawUrl
+        };
+      }
+
+      if (item.category === 'Android APKs') {
+        const isTxt = item.path.toLowerCase().endsWith('.txt');
+        return {
+          primaryUrl: rawUrl,
+          primaryLabel: isTxt ? 'View Raw' : 'Download APK',
+          secondaryUrl: githubUrl,
+          secondaryLabel: 'GitHub',
+          copyUrl: rawUrl,
+          rawUrl: rawUrl
+        };
+      }
+
+      if (item.category === 'Python Apps') {
+        const isZip = item.path.toLowerCase().endsWith('.zip');
+        return {
+          primaryUrl: rawUrl,
+          primaryLabel: isZip ? 'Download ZIP' : 'Raw / Download',
+          secondaryUrl: githubUrl,
+          secondaryLabel: 'GitHub',
+          copyUrl: rawUrl,
+          rawUrl: rawUrl
+        };
+      }
+
+      if (item.category === '3D Models') {
+        return {
+          primaryUrl: rawUrl,
+          primaryLabel: 'Download GLB',
+          secondaryUrl: githubUrl,
+          secondaryLabel: 'GitHub',
+          copyUrl: rawUrl,
+          rawUrl: rawUrl,
+          supports3DPreview: true
+        };
+      }
+
+      // Docs & Assets
+      return {
+        primaryUrl: rawUrl,
+        primaryLabel: 'Open / Download',
+        secondaryUrl: githubUrl,
+        secondaryLabel: 'GitHub',
+        copyUrl: rawUrl,
+        rawUrl: rawUrl
+      };
+    }
+
+    function getFileExtension(item) {
+      if (item.ext) return item.ext.toUpperCase();
+      const filename = item.path.split('/').pop() || '';
+      const dotIndex = filename.lastIndexOf('.');
+      if (dotIndex === -1 || dotIndex === filename.length - 1) {
+        return item.category === '3D Models' ? 'GLB' : 'FILE';
+      }
+      return filename.slice(dotIndex + 1).toUpperCase();
+    }
+
+    function getBadgeStyle(ext) {
+      const map = {
+        HTML: 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border-indigo-500/25',
+        APK:  'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/25',
+        PY:   'bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/25',
+        ZIP:  'bg-orange-500/15 text-orange-700 dark:text-orange-400 border-orange-500/25',
+        GLB:  'bg-purple-500/15 text-purple-600 dark:text-purple-400 border-purple-500/25',
+        MD:   'bg-sky-500/15 text-sky-700 dark:text-sky-400 border-sky-500/25',
+        TXT:  'bg-slate-500/15 text-slate-600 dark:text-slate-400 border-slate-500/25',
+        PNG:  'bg-pink-500/15 text-pink-600 dark:text-pink-400 border-pink-500/25',
+        SVG:  'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/25',
+      };
+      return map[ext] || 'bg-slate-500/15 text-slate-600 dark:text-slate-300 border-slate-500/25';
+    }
+
+    function getCategoryIcon(category) {
+      switch (category) {
+        case 'Web Apps':
+          return `<svg class="w-4 h-4 text-indigo-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"/></svg>`;
+        case 'Android APKs':
+          return `<svg class="w-4 h-4 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>`;
+        case 'Python Apps':
+          return `<svg class="w-4 h-4 text-amber-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>`;
+        case '3D Models':
+          return `<svg class="w-4 h-4 text-purple-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>`;
+        default:
+          return `<svg class="w-4 h-4 text-sky-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>`;
+      }
+    }
+
+    // =========================================================================
+    // TOAST NOTIFICATIONS & CLIPBOARD COPY
+    // =========================================================================
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = type === 'success'
+        ? 'bg-slate-900 dark:bg-slate-800 text-white border-emerald-500/40'
+        : 'bg-slate-900 dark:bg-slate-800 text-white border-indigo-500/40';
+
+      toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl border shadow-xl text-xs font-medium transform transition-all duration-300 translate-y-2 opacity-0 ${colors}`;
+      toast.innerHTML = `
+        <span class="w-2 h-2 rounded-full ${type === 'success' ? 'bg-emerald-400' : 'bg-indigo-400'}"></span>
+        <span>${escapeHtml(message)}</span>
+      `;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => toast.remove(), 300);
+      }, 2600);
+    }
+
+    function copyTextToClipboard(text) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.focus();
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast('Link copied to clipboard!');
+      } catch (err) {
+        showToast('Failed to copy link.', 'info');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    // =========================================================================
+    // RENDERING: CATEGORY TABS & CARDS
+    // =========================================================================
+    function renderCategoryTabs() {
+      const container = document.getElementById('category-tabs');
+      const allItems = getAllItems();
+
+      container.innerHTML = CATEGORIES.map(cat => {
+        const count = cat === 'All'
+          ? allItems.length
+          : allItems.filter(i => i.category === cat).length;
+        const isActive = state.activeCategory === cat;
+
+        const baseClasses = 'whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 border';
+        const activeClasses = isActive
+          ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm shadow-indigo-500/25'
+          : 'bg-white dark:bg-slate-900/80 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800';
+
+        return `
+          <button data-category="${escapeHtml(cat)}" class="${baseClasses} ${activeClasses}">
+            <span>${escapeHtml(cat)}</span>
+            <span class="px-1.5 py-0.2 rounded-md text-[10px] ${isActive ? 'bg-white/20 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'}">
+              ${count}
+            </span>
+          </button>
+        `;
+      }).join('');
+
+      container.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activeCategory = btn.getAttribute('data-category');
+          renderCategoryTabs();
+          renderCards();
+        });
+      });
+    }
+
+    function renderCards() {
+      const grid = document.getElementById('cards-grid');
+      const emptyState = document.getElementById('empty-state');
+      const resultsSummary = document.getElementById('results-summary');
+      const totalBadge = document.getElementById('total-count-badge');
+      const customBanner = document.getElementById('custom-items-banner');
+      const customCountEl = document.getElementById('custom-items-count');
+
+      const allItems = getAllItems();
+      totalBadge.textContent = `${allItems.length} items`;
+
+      // Update custom banner
+      if (state.customItems.length > 0) {
+        customBanner.classList.remove('hidden');
+        customCountEl.textContent = state.customItems.length;
+      } else {
+        customBanner.classList.add('hidden');
+      }
+
+      // Filter by category and search query
+      const query = state.searchQuery.trim().toLowerCase();
+      let filtered = allItems.filter(item => {
+        const matchesCat = state.activeCategory === 'All' || item.category === state.activeCategory;
+        if (!matchesCat) return false;
+        if (!query) return true;
+
+        const ext = getFileExtension(item).toLowerCase();
+        return (
+          item.title.toLowerCase().includes(query) ||
+          item.path.toLowerCase().includes(query) ||
+          item.category.toLowerCase().includes(query) ||
+          ext.includes(query) ||
+          (item.note && item.note.toLowerCase().includes(query))
+        );
+      });
+
+      // Apply sorting
+      if (state.sortBy === 'az') {
+        filtered = [...filtered].sort((a, b) => a.title.localeCompare(b.title));
+      } else if (state.sortBy === 'za') {
+        filtered = [...filtered].sort((a, b) => b.title.localeCompare(a.title));
+      } else if (state.sortBy === 'ext') {
+        filtered = [...filtered].sort((a, b) => getFileExtension(a).localeCompare(getFileExtension(b)));
+      }
+
+      resultsSummary.textContent = `Showing ${filtered.length} of ${allItems.length} items${state.activeCategory !== 'All' ? ` in ${state.activeCategory}` : ''}`;
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+
+      grid.innerHTML = filtered.map((item, idx) => {
+        const urls = getItemUrls(item);
+        const ext = getFileExtension(item);
+        const badgeStyle = getBadgeStyle(ext);
+        const catIcon = getCategoryIcon(item.category);
+
+        const isDownloadAttr = (item.category === 'Android APKs' || item.category === 'Python Apps' || item.category === '3D Models' || item.path.endsWith('.zip')) && !item.path.endsWith('.txt') && !item.path.endsWith('.py');
+
+        return `
+          <article class="group relative flex flex-col justify-between p-4 rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200/90 dark:border-slate-800/90 hover:border-indigo-500/50 dark:hover:border-indigo-500/50 shadow-sm hover:shadow-md hover:shadow-indigo-500/5 transition-all duration-200">
+            
+            <div>
+              <!-- Card Top Header: Category Icon + Extension Badge -->
+              <div class="flex items-center justify-between gap-2 mb-3">
+                <div class="flex items-center gap-2 min-w-0">
+                  <div class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800/90 flex items-center justify-center flex-shrink-0">
+                    ${catIcon}
+                  </div>
+                  <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate">
+                    ${escapeHtml(item.category)}
+                  </span>
+                </div>
+
+                <div class="flex items-center gap-1.5 flex-shrink-0">
+                  ${item.isCustom ? `<span class="px-2 py-0.5 text-[10px] font-bold rounded-md bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border border-indigo-500/25">NEW</span>` : ''}
+                  <span class="px-2 py-0.5 text-[10px] font-mono font-bold rounded-md border ${badgeStyle}">
+                    .${escapeHtml(ext)}
+                  </span>
+                </div>
+              </div>
+
+              <!-- Title & File Path -->
+              <h2 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors line-clamp-1" title="${escapeHtml(item.title)}">
+                ${escapeHtml(item.title)}
+              </h2>
+              <p class="mt-1 text-xs font-mono text-slate-500 dark:text-slate-400 truncate" title="${escapeHtml(item.path)}">
+                ${escapeHtml(item.path)}
+              </p>
+              ${item.note ? `<p class="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400">${escapeHtml(item.note)}</p>` : ''}
+            </div>
+
+            <!-- Card Footer Actions -->
+            <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-center gap-2">
+              <!-- Primary Action Button -->
+              <a 
+                href="${escapeHtml(urls.primaryUrl)}" 
+                target="_blank" 
+                rel="noopener noreferrer"
+                ${isDownloadAttr ? 'download' : ''}
+                class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm shadow-indigo-500/20 transition-all active:scale-[0.98]"
+              >
+                <span>${escapeHtml(urls.primaryLabel)}</span>
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                </svg>
+              </a>
+
+              <!-- 3D Preview Button (Only for 3D Models) -->
+              ${urls.supports3DPreview ? `
+                <button 
+                  type="button"
+                  data-preview-3d="${escapeHtml(item.path)}"
+                  data-preview-title="${escapeHtml(item.title)}"
+                  title="Interactive 3D Preview"
+                  class="px-2.5 py-2 rounded-xl text-xs font-semibold bg-purple-500/15 hover:bg-purple-500/25 text-purple-600 dark:text-purple-400 border border-purple-500/25 transition-colors"
+                >
+                  Preview 3D
+                </button>
+              ` : ''}
+
+              <!-- Secondary Action: View on GitHub -->
+              <a 
+                href="${escapeHtml(urls.secondaryUrl)}" 
+                target="_blank" 
+                rel="noopener noreferrer"
+                title="View on GitHub"
+                class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
+              >
+                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                  <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/>
+                </svg>
+              </a>
+
+              <!-- Copy Direct Link Button -->
+              <button 
+                type="button"
+                data-copy-url="${escapeHtml(urls.copyUrl)}"
+                title="Copy Direct URL"
+                class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
+              >
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                </svg>
+              </button>
+
+              <!-- Delete Custom Item Button (if added via UI) -->
+              ${item.isCustom ? `
+                <button 
+                  type="button"
+                  data-delete-custom="${escapeHtml(item.path)}"
+                  title="Remove custom item"
+                  class="p-2 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20 transition-colors"
+                >
+                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                  </svg>
+                </button>
+              ` : ''}
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      // Attach event listeners to dynamic card buttons
+      grid.querySelectorAll('[data-copy-url]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          copyTextToClipboard(btn.getAttribute('data-copy-url'));
+        });
+      });
+
+      grid.querySelectorAll('[data-preview-3d]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const path = btn.getAttribute('data-preview-3d');
+          const title = btn.getAttribute('data-preview-title');
+          open3DPreviewModal(title, path);
+        });
+      });
+
+      grid.querySelectorAll('[data-delete-custom]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const targetPath = btn.getAttribute('data-delete-custom');
+          state.customItems = state.customItems.filter(i => i.path !== targetPath);
+          saveCustomItems();
+          renderCategoryTabs();
+          renderCards();
+          showToast('Custom item removed.', 'info');
+        });
+      });
+    }
+
+    // =========================================================================
+    // 3D MODEL VIEWER MODAL LOGIC
+    // =========================================================================
+    function open3DPreviewModal(title, path) {
+      const modal = document.getElementById('model-modal');
+      const titleEl = document.getElementById('model-modal-title');
+      const viewer = document.getElementById('glb-viewer');
+      const rawPathEl = document.getElementById('model-raw-path');
+      const githubLink = document.getElementById('model-github-link');
+      const downloadLink = document.getElementById('model-download-link');
+
+      const encodedPath = encodeRepoPath(path);
+      const rawUrl = `${REPO_CONFIG.rawBaseUrl}${encodedPath}`;
+      const githubUrl = `${REPO_CONFIG.githubBlobBaseUrl}${encodedPath}`;
+
+      titleEl.textContent = title;
+      rawPathEl.textContent = path;
+      viewer.setAttribute('src', rawUrl);
+      githubLink.href = githubUrl;
+      downloadLink.href = rawUrl;
+
+      modal.classList.remove('hidden');
+    }
+
+    function close3DPreviewModal() {
+      const modal = document.getElementById('model-modal');
+      const viewer = document.getElementById('glb-viewer');
+      viewer.removeAttribute('src');
+      modal.classList.add('hidden');
+    }
+
+    // =========================================================================
+    // ADD CUSTOM ITEM MODAL & LIVE URL PREVIEW
+    // =========================================================================
+    function updateAddModalUrlPreview() {
+      const category = document.getElementById('item-category').value;
+      const path = document.getElementById('item-path').value.trim();
+      const previewEl = document.getElementById('preview-primary-url');
+
+      const urls = getItemUrls({
+        title: 'Preview',
+        path: path || '<filename>',
+        category: category
+      });
+      previewEl.textContent = urls.primaryUrl;
+    }
+
+    function openAddModal() {
+      document.getElementById('add-modal').classList.remove('hidden');
+      updateAddModalUrlPreview();
+      setTimeout(() => document.getElementById('item-title').focus(), 50);
+    }
+
+    function closeAddModal() {
+      document.getElementById('add-modal').classList.add('hidden');
+      document.getElementById('add-item-form').reset();
+    }
+
+    // =========================================================================
+    // EXPORT UPDATED STANDALONE index.html
+    // =========================================================================
+    function downloadUpdatedHtmlFile() {
+      try {
+        const mergedItems = getAllItems().map(({ isCustom, ...cleanItem }) => cleanItem);
+        const serializedArray = JSON.stringify(mergedItems, null, 2)
+          .split('\n')
+          .map((line, idx) => (idx === 0 ? line : '    ' + line))
+          .join('\n');
+
+        // Grab full current HTML document source
+        let fullHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+
+        // Replace everything between /* REPO_ITEMS_START */ and /* REPO_ITEMS_END */
+        const startMarker = '/* REPO_ITEMS_START */';
+        const endMarker = '/* REPO_ITEMS_END */';
+        const startIdx = fullHtml.indexOf(startMarker);
+        const endIdx = fullHtml.indexOf(endMarker);
+
+        if (startIdx !== -1 && endIdx !== -1) {
+          const before = fullHtml.slice(0, startIdx + startMarker.length);
+          const after = fullHtml.slice(endIdx);
+          fullHtml = `${before}\n    const REPO_ITEMS = ${serializedArray};\n    ${after}`;
+        }
+
+        const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'index.html';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+
+        showToast('Downloaded updated index.html!');
+      } catch (err) {
+        console.error('Export error:', err);
+        showToast('Failed to export HTML file.', 'info');
+      }
+    }
+
+    // =========================================================================
+    // THEME TOGGLE (DARK / LIGHT MODE)
+    // =========================================================================
+    function initTheme() {
+      const savedTheme = localStorage.getItem(THEME_KEY);
+      if (savedTheme === 'light') {
+        document.documentElement.classList.remove('dark');
+      } else {
+        document.documentElement.classList.add('dark');
+      }
+    }
+
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+    }
+
+    // =========================================================================
+    // INITIALIZATION & EVENT WIRING
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      initTheme();
+      loadCustomItems();
+      renderCategoryTabs();
+      renderCards();
+
+      // Theme buttons
+      document.getElementById('theme-toggle-desktop').addEventListener('click', toggleTheme);
+      document.getElementById('theme-toggle-mobile').addEventListener('click', toggleTheme);
+
+      // Search input
+      const searchInput = document.getElementById('search-input');
+      const clearSearchBtn = document.getElementById('clear-search-btn');
+
+      searchInput.addEventListener('input', (e) => {
+        state.searchQuery = e.target.value;
+        clearSearchBtn.classList.toggle('hidden', !state.searchQuery);
+        renderCards();
+      });
+
+      clearSearchBtn.addEventListener('click', () => {
+        state.searchQuery = '';
+        searchInput.value = '';
+        clearSearchBtn.classList.add('hidden');
+        renderCards();
+        searchInput.focus();
+      });
+
+      // Keyboard shortcut '/' to focus search
+      document.addEventListener('keydown', (e) => {
+        if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
+          e.preventDefault();
+          searchInput.focus();
+        } else if (e.key === 'Escape') {
+          closeAddModal();
+          close3DPreviewModal();
+        }
+      });
+
+      // Sort dropdown
+      document.getElementById('sort-select').addEventListener('change', (e) => {
+        state.sortBy = e.target.value;
+        renderCards();
+      });
+
+      // Reset filters button
+      document.getElementById('reset-filters-btn').addEventListener('click', () => {
+        state.activeCategory = 'All';
+        state.searchQuery = '';
+        searchInput.value = '';
+        clearSearchBtn.classList.add('hidden');
+        renderCategoryTabs();
+        renderCards();
+      });
+
+      // Add Modal triggers
+      document.getElementById('open-add-modal-btn').addEventListener('click', openAddModal);
+      document.getElementById('footer-add-btn').addEventListener('click', openAddModal);
+      document.getElementById('close-add-modal-btn').addEventListener('click', closeAddModal);
+      document.getElementById('cancel-add-modal-btn').addEventListener('click', closeAddModal);
+      document.getElementById('add-modal-backdrop').addEventListener('click', closeAddModal);
+
+      document.getElementById('item-category').addEventListener('change', updateAddModalUrlPreview);
+      document.getElementById('item-path').addEventListener('input', updateAddModalUrlPreview);
+
+      // Submit Add Form
+      document.getElementById('add-item-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const title = document.getElementById('item-title').value.trim();
+        const category = document.getElementById('item-category').value;
+        const path = document.getElementById('item-path').value.trim().replace(/^\/+/, '');
+        const note = document.getElementById('item-desc').value.trim();
+
+        if (!title || !path) return;
+
+        const newItem = {
+          title,
+          path,
+          category,
+          ...(note ? { note } : {}),
+          isCustom: true
+        };
+
+        state.customItems.unshift(newItem);
+        saveCustomItems();
+        closeAddModal();
+        renderCategoryTabs();
+        renderCards();
+        showToast(`Added "${title}" to ${category}!`);
+      });
+
+      // Clear custom browser items
+      document.getElementById('clear-custom-btn').addEventListener('click', () => {
+        state.customItems = [];
+        saveCustomItems();
+        renderCategoryTabs();
+        renderCards();
+        showToast('Cleared browser custom items.', 'info');
+      });
+
+      // 3D Model Modal close triggers
+      document.getElementById('close-model-modal-btn').addEventListener('click', close3DPreviewModal);
+      document.getElementById('model-modal-backdrop').addEventListener('click', close3DPreviewModal);
+
+      // Export index.html button
+      document.getElementById('download-html-btn').addEventListener('click', downloadUpdatedHtmlFile);
+    });
+  </script>
+</body>
+</html>
