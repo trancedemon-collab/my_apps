@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>fun-eq — Browser Extension Download</title>
+  <style>
+    :root {
+      --bg: #f4f6f8;
+      --surface: #ffffff;
+      --surface-alt: #f9fafb;
+      --border: #d8dee4;
+      --text: #1f2328;
+      --muted: #57606a;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --accent-soft: rgba(37, 99, 235, 0.12);
+      --ok-bg: rgba(21, 128, 61, 0.12);
+      --ok-text: #15803d;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #14171c;
+        --surface: #1d2128;
+        --surface-alt: #242933;
+        --border: #323846;
+        --text: #e6edf3;
+        --muted: #9da7b3;
+        --accent: #3b82f6;
+        --accent-hover: #60a5fa;
+        --accent-soft: rgba(59, 130, 246, 0.18);
+        --ok-bg: rgba(74, 222, 128, 0.14);
+        --ok-text: #4ade80;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      padding: 24px 16px;
+    }
+
+    .container {
+      max-width: 860px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px 22px;
+    }
+
+    .hero {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ok-text);
+      background: var(--ok-bg);
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+
+    h1 {
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 14px;
+      margin-top: 4px;
+      max-width: 540px;
+    }
+
+    .download-btn {
+      display: inline-block;
+      background: var(--accent);
+      color: #ffffff;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 14px;
+      padding: 11px 18px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+    }
+
+    .download-btn:hover {
+      background: var(--accent-hover);
+    }
+
+    .meta {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 6px;
+      text-align: right;
+    }
+
+    @media (max-width: 640px) {
+      .meta {
+        text-align: left;
+      }
+    }
+
+    .preview-box {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      background: var(--surface-alt);
+    }
+
+    .preview-box img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .preview-caption {
+      font-size: 12px;
+      color: var(--muted);
+      padding: 8px 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    h2 {
+      font-size: 17px;
+      font-weight: 650;
+      margin-bottom: 10px;
+    }
+
+    p + p {
+      margin-top: 10px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 12px;
+      margin-top: 8px;
+    }
+
+    .item {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 12px 14px;
+    }
+
+    .item strong {
+      display: block;
+      font-size: 13.5px;
+      margin-bottom: 4px;
+    }
+
+    .item span {
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    ol {
+      padding-left: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 13.5px;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      background: var(--accent-soft);
+      color: var(--text);
+      padding: 2px 5px;
+      border-radius: 4px;
+    }
+
+    .note {
+      background: var(--surface-alt);
+      border-left: 3px solid var(--accent);
+      padding: 12px 14px;
+      border-radius: 6px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .note strong {
+      color: var(--text);
+    }
+
+    footer {
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--muted);
+      padding: 6px 0;
+    }
+
+    footer a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    footer a:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="card hero">
+      <div>
+        <span class="badge">Lightweight • No Spyware • Auto Light/Dark</span>
+        <h1>fun-eq</h1>
+        <p class="subtitle">
+          A clean visual parametric equalizer browser extension for tuning tab audio in real time across speakers, headphones, and earbuds.
+        </p>
+      </div>
+      <div>
+        <a class="download-btn" href="https://trancedemon-collab.github.io/my_apps/fun-eq.zip" download="fun-eq.zip">Download fun-eq.zip</a>
+        <div class="meta">Package: <code>fun-eq.zip</code></div>
+      </div>
+    </header>
+
+    <section class="card">
+      <h2>Interface Preview</h2>
+      <div class="preview-box">
+        <a href="https://trancedemon-collab.github.io/my_apps/fun-eq.png">
+          <img src="https://trancedemon-collab.github.io/my_apps/fun-eq.png" alt="fun-eq visual parametric equalizer interface preview" />
+        </a>
+        <div class="preview-caption">
+          Preview image: <code>https://trancedemon-collab.github.io/my_apps/fun-eq.png</code>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>What It Does &amp; Why Use It</h2>
+      <p>
+        Every speaker, headphone, and pair of earbuds sounds different—some are muddy in the bass, harsh in the treble, or quiet on dialogue. <strong>fun-eq</strong> lets you shape browser audio visually on a live graph while sound is playing so you can tune it to your exact gear.
+      </p>
+      <p>
+        It is intentionally built lightweight without heavy frameworks or background bloat, making it smooth and responsive even on older computers. There is zero tracking, zero spyware, and zero malware—just local audio processing and your saved settings.
+      </p>
+    </section>
+
+    <section class="card">
+      <h2>Features Included</h2>
+      <div class="grid">
+        <div class="item">
+          <strong>Interactive Node Graph</strong>
+          <span>Drag nodes left/right for frequency and up/down for gain, scroll to adjust curve width (Q), or double-click to reset a band to 0 dB.</span>
+        </div>
+        <div class="item">
+          <strong>Switchable Band Count &amp; Curves</strong>
+          <span>Choose 3, 5, 8, or 10 bands with bell curves (peaking) for midrange and shelf curves for bass and treble corners.</span>
+        </div>
+        <div class="item">
+          <strong>Optional Cutoff Filters</strong>
+          <span>Toggle High-Pass (sub-bass cut) and Low-Pass (high-frequency roll-off) filters independently.</span>
+        </div>
+        <div class="item">
+          <strong>Live Spectrum &amp; Bypass</strong>
+          <span>View a real-time frequency spectrum behind your curve and flip Bypass on/off to compare against flat audio.</span>
+        </div>
+        <div class="item">
+          <strong>Clipping &amp; Smart Pre-amp</strong>
+          <span>Detects clipping warnings during playback and optionally lowers pre-amp quickly on clips while slowly recovering toward 0 dB when quiet.</span>
+        </div>
+        <div class="item">
+          <strong>Experimental Magic EQ</strong>
+          <span>Optional off-by-default dynamic EQ toggle for experimenting with gentle automatic band adjustments.</span>
+        </div>
+        <div class="item">
+          <strong>Named Presets &amp; JSON Export/Import</strong>
+          <span>Save custom presets for different earphones, speakers, or content types, and back them up or share them as JSON.</span>
+        </div>
+        <div class="item">
+          <strong>Auto-Load by Domain</strong>
+          <span>Optionally assign presets to specific websites so they apply automatically as you browse.</span>
+        </div>
+        <div class="item">
+          <strong>Mutually Exclusive Site Modes</strong>
+          <span>Switch cleanly between All Sites, Only These Sites, or Exception List, with a quick button to grab the active tab domain.</span>
+        </div>
+        <div class="item">
+          <strong>Wider Popup &amp; Full Tab View</strong>
+          <span>Use the larger popup or open the full studio view in a separate browser tab for extra room.</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>How to Install on Your Browser</h2>
+      <ol>
+        <li>Download <code>fun-eq.zip</code> and extract it into its own folder on your computer.</li>
+        <li>Open Brave or Chrome and go to <code>brave://extensions</code> or <code>chrome://extensions</code>.</li>
+        <li>Turn on <strong>Developer mode</strong>.</li>
+        <li>Click <strong>Load unpacked</strong> and select the extracted folder containing <code>manifest.json</code>.</li>
+        <li>Pin <strong>fun-eq</strong> to your toolbar, open any media tab, and start tuning.</li>
+      </ol>
+    </section>
+
+    <section class="card">
+      <h2>Why It’s Hosted on GitHub Instead of Official Stores</h2>
+      <div class="note">
+        <strong>No Paywalls or Store Red Tape:</strong> Publishing on the Chrome Web Store involves developer fees/payments, while Mozilla’s add-on review and manifest rules add extra friction and compatibility hurdles. Hosting <code>fun-eq.zip</code> directly on GitHub keeps distribution simple, free, and direct.
+      </div>
+    </section>
+
+    <footer>
+      Created in Gemini by <strong>Bradford R.</strong> • Contact: <a href="mailto:trancedemon@gmail.com">trancedemon@gmail.com</a>
+    </footer>
+  </div>
+</body>
+</html>
