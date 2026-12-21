@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KeepItLow-FPS — Lightweight Video Frame Rate & Codec Cap</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --text: #1c1e21;
+      --muted: #5a6270;
+      --border: #dfe3e8;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --code-bg: #eef1f5;
+      --note-bg: #fff8e6;
+      --note-border: #f0d58c;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #14161a;
+        --surface: #1e2127;
+        --text: #e6e8ec;
+        --muted: #9aa3b2;
+        --border: #2e333d;
+        --accent: #3b82f6;
+        --accent-hover: #2563eb;
+        --code-bg: #111317;
+        --note-bg: #2a2415;
+        --note-border: #66521e;
+      }
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      font-size: 15px;
+    }
+
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 32px 20px 56px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 2rem;
+      letter-spacing: -0.02em;
+    }
+
+    .tagline {
+      margin: 0 0 24px;
+      color: var(--muted);
+      font-size: 1.05rem;
+    }
+
+    .cta-group {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    .btn {
+      display: inline-block;
+      padding: 11px 22px;
+      border-radius: 6px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.95rem;
+      transition: background 0.15s ease;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover {
+      background: var(--code-bg);
+    }
+
+    section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 22px 24px;
+      margin-bottom: 20px;
+    }
+
+    h2 {
+      margin: 0 0 12px;
+      font-size: 1.2rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+
+    p { margin: 0 0 12px; }
+    p:last-child { margin-bottom: 0; }
+
+    ul, ol {
+      margin: 0;
+      padding-left: 20px;
+    }
+
+    li { margin-bottom: 8px; }
+    li:last-child { margin-bottom: 0; }
+
+    code {
+      background: var(--code-bg);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.9em;
+    }
+
+    .note {
+      background: var(--note-bg);
+      border: 1px solid var(--note-border);
+      border-radius: 6px;
+      padding: 12px 14px;
+      font-size: 0.92rem;
+      margin-top: 12px;
+    }
+
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 16px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .badge {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+
+    footer {
+      text-align: center;
+      margin-top: 32px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    footer a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    footer a:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>KeepItLow-FPS</h1>
+      <p class="tagline">Keep older CPUs cool and smooth by capping streaming video to 30fps and H.264.</p>
+      <div class="cta-group">
+        <a class="btn btn-primary" href="https://trancedemon-collab.github.io/my_apps/keepitlow-fps.zip" download>
+          Download keepitlow-fps.zip
+        </a>
+        <a class="btn btn-secondary" href="https://paypal.me/BradfordRisbert" target="_blank" rel="noopener noreferrer">
+          Donate via PayPal
+        </a>
+      </div>
+      <div class="badges">
+        <span class="badge">Manifest V3</span>
+        <span class="badge">No Bloat</span>
+        <span class="badge">No Ads</span>
+        <span class="badge">Chrome-Based Browsers Only</span>
+      </div>
+    </header>
+
+    <section>
+      <h2>What It Does</h2>
+      <p>
+        <strong>KeepItLow-FPS</strong> is a tiny browser extension that tells supported streaming sites (like YouTube) to skip high frame rates (50fps/60fps) and heavy codecs (VP9/AV1) before the video player starts decoding.
+      </p>
+      <ul>
+        <li><strong>Caps Frame Rate:</strong> Blocks 50fps/60fps streams so the site serves the standard 30fps version instead.</li>
+        <li><strong>Optional Codec Filter:</strong> Blocks VP9 and AV1 to force H.264 (AVC), which older integrated graphics handle much more efficiently.</li>
+        <li><strong>Custom Domain Rules:</strong> Choose between <em>Include only listed domains</em>, <em>Exclude listed domains</em>, or <em>Apply to all websites</em>.</li>
+        <li><strong>Virtually Zero Overhead:</strong> Runs once at page load to intercept player checks—no background frame-skipping loops eating CPU.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Why It's Useful</h2>
+      <p>
+        Most "frame skipper" extensions let your CPU decode all 60 frames per second in the background and only hide half of them from your screen, which still causes stuttering and overheating on older processors (like 2nd and 3rd gen Intel Sandy Bridge / Ivy Bridge systems without dedicated graphics).
+      </p>
+      <p>
+        By stopping the 60fps and VP9/AV1 streams at the source, your processor does significantly less work, fans stay quieter, and playback stays smooth.
+      </p>
+    </section>
+
+    <section>
+      <h2>How It Was Made</h2>
+      <p>
+        This tool was <strong>vibe coded in Gemini</strong> specifically to solve real-world video overheating on older hardware. No bloat, no ads, no tracking, and no unnecessary permissions—just five small, readable files that do one job well.
+      </p>
+    </section>
+
+    <section>
+      <h2>How to Install (Step-by-Step)</h2>
+      <ol>
+        <li>Download <a href="https://trancedemon-collab.github.io/my_apps/keepitlow-fps.zip" download>keepitlow-fps.zip</a> from the button above.</li>
+        <li>Extract (unzip) the downloaded file into a permanent folder on your computer (for example, <code>keepitlow-fps</code>). Do not delete this folder after installing.</li>
+        <li>Open your browser's extensions page by typing <code>chrome://extensions/</code> (or <code>brave://extensions/</code>) in the address bar and pressing Enter.</li>
+        <li>Turn on <strong>Developer mode</strong> using the toggle switch in the top-right corner.</li>
+        <li>Click the <strong>Load unpacked</strong> button in the top-left area.</li>
+        <li>Select the extracted <code>keepitlow-fps</code> folder (the folder containing <code>manifest.json</code>).</li>
+        <li>Pin the extension icon if you'd like quick access to your settings, then reload any open video tabs.</li>
+      </ol>
+      <div class="note">
+        <strong>Note:</strong> This extension is designed for <strong>Chrome-based browsers only</strong> (Google Chrome, Brave, Edge, Vivaldi, Opera, etc.). It is <strong>not</strong> intended for Firefox.
+      </div>
+    </section>
+
+    <footer>
+      <p>
+        Made by <strong>Bradford R.</strong> &middot;
+        <a href="mailto:trancedemon@gmail.com">trancedemon@gmail.com</a>
+      </p>
+      <p>
+        Found it useful? <a href="https://paypal.me/BradfordRisbert" target="_blank" rel="noopener noreferrer">Support via PayPal (paypal.me/BradfordRisbert)</a>
+      </p>
+    </footer>
+  </div>
+</body>
+</html>
