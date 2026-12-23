@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Scratchpad — Plain-Text Android Notes</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f6f7f9;
+      --card: #ffffff;
+      --text: #1c1f24;
+      --muted: #5a6270;
+      --border: #dfe3e8;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --accent-text: #ffffff;
+      --badge-bg: #e8f0fe;
+      --badge-text: #1a56db;
+      --step-bg: #f1f4f8;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #14171c;
+        --card: #1d2128;
+        --text: #e8edf2;
+        --muted: #9aa5b4;
+        --border: #2e3440;
+        --accent: #3b82f6;
+        --accent-hover: #60a5fa;
+        --accent-text: #0f172a;
+        --badge-bg: #1e2a40;
+        --badge-text: #93c5fd;
+        --step-bg: #252a33;
+      }
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Ubuntu, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 2rem 1rem 3rem;
+    }
+
+    .container { max-width: 780px; margin: 0 auto; }
+    header { margin-bottom: 1.75rem; }
+
+    .badge {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      background: var(--badge-bg);
+      color: var(--badge-text);
+      margin-bottom: 0.6rem;
+    }
+
+    h1 { font-size: 2rem; letter-spacing: -0.02em; margin-bottom: 0.4rem; }
+    .subtitle { color: var(--muted); font-size: 1.02rem; max-width: 620px; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 1.25rem;
+    }
+
+    h2 { font-size: 1.15rem; margin-bottom: 0.75rem; }
+
+    .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.25rem; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.7rem 1.2rem;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      text-decoration: none;
+      border: 1px solid transparent;
+    }
+
+    .btn-primary { background: var(--accent); color: var(--accent-text); }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-secondary { background: var(--step-bg); color: var(--text); border-color: var(--border); }
+    .btn-secondary:hover { border-color: var(--accent); }
+
+    ul.features { list-style: none; display: grid; gap: 0.65rem; }
+    ul.features li { padding-left: 1.4rem; position: relative; }
+    ul.features li::before {
+      content: "•";
+      color: var(--accent);
+      font-weight: bold;
+      position: absolute;
+      left: 0.35rem;
+    }
+
+    ol.steps { list-style: none; counter-reset: step; display: grid; gap: 0.65rem; }
+    ol.steps li {
+      counter-increment: step;
+      background: var(--step-bg);
+      padding: 0.65rem 0.9rem 0.65rem 2.6rem;
+      border-radius: 8px;
+      position: relative;
+      font-size: 0.95rem;
+    }
+
+    ol.steps li::before {
+      content: counter(step);
+      position: absolute;
+      left: 0.75rem;
+      top: 0.65rem;
+      width: 1.35rem;
+      height: 1.35rem;
+      border-radius: 50%;
+      background: var(--accent);
+      color: var(--accent-text);
+      font-size: 0.78rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.88em;
+      background: var(--step-bg);
+      border: 1px solid var(--border);
+      padding: 0.1rem 0.35rem;
+      border-radius: 4px;
+    }
+
+    .note { font-size: 0.88rem; color: var(--muted); margin-top: 0.75rem; }
+    .donate-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-top: 2rem;
+      padding-top: 1.25rem;
+      border-top: 1px solid var(--border);
+    }
+
+    footer a { color: var(--accent); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <span class="badge">Android APK · Google Android Studio</span>
+      <h1>Scratchpad (v1.0.0)</h1>
+      <p class="subtitle">
+        Strictly plain-text notes for Android—create, save, manage, and delete Notepad-style notes with zero extra bloat.
+      </p>
+      <div class="actions">
+        <a class="btn btn-primary" href="https://trancedemon-collab.github.io/my_apps/apk/Scratchpad-v1.0.0.apk" download>
+          Download Scratchpad-v1.0.0.apk
+        </a>
+        <a class="btn btn-secondary" href="https://paypal.me/BradfordRisbert" target="_blank" rel="noopener">
+          Donate via PayPal
+        </a>
+      </div>
+    </header>
+
+    <section class="card">
+      <h2>Strictly Plain Text</h2>
+      <ul class="features">
+        <li><strong>No Formatting Bloat:</strong> Just raw text notes—no rich-text bars, folders, sync accounts, or distractions.</li>
+        <li><strong>Everyday Note Management:</strong> Create new notes, save edits, browse your list, and delete notes you no longer need.</li>
+        <li><strong>Instant &amp; Lightweight:</strong> Opens fast and stays out of your way.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>How to Install (Android APK)</h2>
+      <ol class="steps">
+        <li>Download <code>Scratchpad-v1.0.0.apk</code> and install it from your file manager (allowing unknown sources if prompted).</li>
+        <li>Open <strong>Scratchpad</strong> and start jotting down plain-text notes.</li>
+      </ol>
+    </section>
+
+    <section class="card">
+      <div class="donate-row">
+        <div>
+          <h2 style="margin-bottom: 0.25rem;">Support This App</h2>
+          <p class="note" style="margin-top: 0;">
+            Free to use. If a no-nonsense notepad fits your workflow, a goodwill donation is appreciated.
+          </p>
+        </div>
+        <a class="btn btn-secondary" href="https://paypal.me/BradfordRisbert" target="_blank" rel="noopener">
+          Buy Me a Coffee (PayPal)
+        </a>
+      </div>
+    </section>
+
+    <footer>
+      <p>
+        Built by <strong>Bradford Risbert</strong> via vibe coding &amp; Google Android Studio ·
+        Contact: <a href="mailto:trancedemon@gmail.com">trancedemon@gmail.com</a>
+      </p>
+    </footer>
+  </div>
+</body>
+</html>
