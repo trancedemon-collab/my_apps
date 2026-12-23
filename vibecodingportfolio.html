@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bradford Risbert — Vibe Coding Portfolio</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f6f7f9;
+      --card: #ffffff;
+      --text: #1c1f24;
+      --muted: #5a6270;
+      --border: #dfe3e8;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --accent-text: #ffffff;
+      --badge-bg: #e8f0fe;
+      --badge-text: #1a56db;
+      --tag-bg: #f1f4f8;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #14171c;
+        --card: #1d2128;
+        --text: #e8edf2;
+        --muted: #9aa5b4;
+        --border: #2e3440;
+        --accent: #3b82f6;
+        --accent-hover: #60a5fa;
+        --accent-text: #0f172a;
+        --badge-bg: #1e2a40;
+        --badge-text: #93c5fd;
+        --tag-bg: #252a33;
+      }
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Ubuntu, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 2rem 1rem 3.5rem;
+    }
+
+    .container { max-width: 920px; margin: 0 auto; }
+
+    header {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.75rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .eyebrow {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      background: var(--badge-bg);
+      color: var(--badge-text);
+      margin-bottom: 0.75rem;
+    }
+
+    h1 { font-size: 2.1rem; letter-spacing: -0.02em; margin-bottom: 0.5rem; }
+    .lead { color: var(--muted); font-size: 1.04rem; max-width: 740px; }
+
+    .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.25rem; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.65rem 1.1rem;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      text-decoration: none;
+      border: 1px solid var(--border);
+      background: var(--tag-bg);
+      color: var(--text);
+    }
+
+    .btn:hover { border-color: var(--accent); }
+    .btn-primary { background: var(--accent); color: var(--accent-text); border-color: transparent; }
+    .btn-primary:hover { background: var(--accent-hover); }
+
+    section { margin-bottom: 1.5rem; }
+    h2 { font-size: 1.25rem; margin-bottom: 0.85rem; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1rem;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(255px, 1fr));
+      gap: 1rem;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .card h3 { font-size: 1.05rem; margin-bottom: 0.35rem; }
+    .card p { color: var(--muted); font-size: 0.93rem; }
+
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin-bottom: 0.45rem;
+    }
+
+    .tag {
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 0.18rem 0.55rem;
+      border-radius: 999px;
+      background: var(--tag-bg);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+
+    .tag-daily {
+      background: var(--badge-bg);
+      color: var(--badge-text);
+      border-color: transparent;
+    }
+
+    .card a.link {
+      color: var(--accent);
+      font-weight: 600;
+      font-size: 0.9rem;
+      text-decoration: none;
+    }
+
+    .card a.link:hover { text-decoration: underline; }
+
+    .contact-list {
+      list-style: none;
+      display: grid;
+      gap: 0.45rem;
+      font-size: 0.95rem;
+    }
+
+    .contact-list a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    .contact-list a:hover {
+      text-decoration: underline;
+    }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.88rem;
+      padding-top: 1.25rem;
+      border-top: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <span class="eyebrow">Vibe Coding Portfolio · Automatic Light / Dark</span>
+      <h1>Bradford Risbert</h1>
+      <p class="lead">
+        Practical browser extensions, Android APKs, lightweight web demos, and Python utilities built through voice- and text-led vibe coding with Gemini and Google Android Studio—designed for clean layouts, native OS feel, and smooth performance on older hardware.
+      </p>
+      <div class="actions">
+        <a class="btn btn-primary" href="https://trancedemon-collab.github.io/my_apps/resume_gtk.html">View CV / Resume</a>
+        <a class="btn" href="https://github.com/trancedemon-collab/my_apps" target="_blank" rel="noopener">GitHub Repo</a>
+        <a class="btn" href="https://paypal.me/BradfordRisbert" target="_blank" rel="noopener">Donate (PayPal)</a>
+      </div>
+    </header>
+
+    <section class="grid-2">
+      <div class="card">
+        <div>
+          <h3>Honest Positioning &amp; How I Work</h3>
+          <p>
+            I am <strong>not</strong> a traditional programmer or full-stack developer, and I have not taken formal coding courses—aside from tinkering with basic Python over the years. What I bring is expressive requirement-setting (mostly by voice, sometimes typed), UI layout and OS-native theming awareness (Android, Linux, Windows/web aesthetics), relentless bug testing, clear issue reporting, and re-verification until tools ship cleanly.
+          </p>
+        </div>
+      </div>
+      <div class="card">
+        <div>
+          <h3>QA Testing &amp; Practical Background</h3>
+          <p>
+            While most of my career has been in customer service and technical support, I spent 1–2 years doing hands-on software QA testing, bug reporting, and working directly with developers on <strong>UpKeep CMMS</strong>. Pairing that real-world bug-hunting discipline with self-taught vibe coding lets me rapidly prototype, test, and refine useful internal tools and workflow utilities.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Browser Extensions (Landing Pages)</h2>
+      <div class="grid-3">
+        <article class="card">
+          <div>
+            <div class="meta"><span class="tag">Extension</span><span class="tag tag-daily">Daily Driver</span></div>
+            <h3>KeepItLow-FPS</h3>
+            <p>Caps high-FPS (50/60fps) streams and heavy codecs at 30fps to prevent CPU overheating and stuttering on older hardware.</p>
+          </div>
+          <a class="link" href="https://trancedemon-collab.github.io/my_apps/keepitlow-fps.html">Open Landing Page →</a>
+        </article>
+        <article class="card">
+          <div>
+            <div class="meta"><span class="tag">Extension</span><span class="tag tag-daily">Daily Driver</span></div>
+            <h3>AutoLuma</h3>
+            <p>Boosts visibility in dark video playback without heavy post-processing overhead.</p>
+          </div>
+          <a class="link" href="https://trancedemon-collab.github.io/my_apps/autoluma.html">Open Landing Page →</a>
+        </article>
+        <article class="card">
+          <div>
+            <div class="meta"><span class="tag">Extension</span><span class="tag tag-daily">Heavily Used</span></div>
+            <h3>Ephemeral Zoom</h3>
+            <p>Automatically adjusts Chrome-based browser zoom for monitor size and readable body text.</p>
+          </div>
+          <a class="link" href="https://trancedemon-collab.github.io/my_apps/ephemeral-zoom.html">Open Landing Page →</a>
+        </article>
+        <article class="card">
+          <div>
+            <div class="meta"><span class="tag">Extension</span></div>
+            <h3>Sn@ppy</h3>
+            <p>Strips blurs, animations, and frame loops with all/exclude/include domain modes.</p>
+          </div>
+          <a class="link" href="https://trancedemon-collab.github.io/my_apps/sn@ppy.html">Open Landing Page →</a>
+        </article>
+        <article class="card">
+          <div>
+            <div class="meta"><span class="tag">Extension</span></div>
+            <h3>Fun-EQ</h3>
+            <p>Lightweight browser graphic equalizer with presets and quick audio controls.</p>
+          </div>
+          <a class="link" href="https://trancedemon-collab.github.io/my_apps/fun-eq.html">Open Landing Page →</a>
+        </article>
+      </div>
+    </section>
+
+    <section>
+      <h2>Android Apps (Landing Pages &amp; APKs)</h2>
+      <div class="grid-2">
+        <article class="card">
+          <div>
+            <div class="meta"><span class="tag">Android Studio</span><span class="tag tag-daily">Heavily Used</span></div>
+            <h3>UltraEQ v02</h3>
+            <p>Updated Android equalizer build tuned for clean sound control.</p>
+          </div>
+          <a class="link" href="https://trancedemon-collab.github.io/my_apps/ultraeq.html">Open Landing Page →</a>
+        </article>
+        <article class="card">
+          <div>
+            <div class="meta"><span class="tag">Android Studio</span></div>
+            <h3>Heat (v1.1)</h3>
+            <p>Background CPU temperature alarm with customizable beeps and a CPU-only persistent notification.</p>
+          </div>
+          <a class="link" href="https://trancedemon-collab.github.io/my_apps/heat.html">Open Landing Page →</a>
+        </article>
+        <article class="card">
+          <div>
+            <div class="meta"><span class="tag">Android Studio</span></div>
+            <h3>HourPip (v1.0)</h3>
+            <p>Hourly chime clock that counts out the hour by sound; exclude from battery optimization.</p>
+          </div>
+          <a class="link" href="https://trancedemon-collab.github.io/my_apps/hourpip.html">Open Landing Page →</a>
+        </article>
+        <article class="card">
+          <div>
+            <div class="meta"><span class="tag">Android Studio</span></div>
+            <h3>Scratchpad (v1.0.0)</h3>
+            <p>Minimal plain-text note manager with create, save, and delete controls.</p>
+          </div>
+          <a class="link" href="https://trancedemon-collab.github.io/my_apps/scratchpad.html">Open Landing Page →</a>
+        </article>
+      </div>
+    </section>
+
+    <section>
+      <h2>Web &amp; 3D Demos</h2>
+      <div class="grid-2">
+        <article class="card">
+          <div>
+            <div class="meta"><span class="tag">Browser Tool</span><span class="tag tag-daily">Heavily Useful</span></div>
+            <h3>3D Character Posing Tool</h3>
+            <p>Browser-based silhouette posing tool for framing keyframes.</p>
+          </div>
+          <a class="link" href="https://trancedemon-collab.github.io/my_apps/3d_pose.html">Open Demo →</a>
+        </article>
+        <article class="card">
+          <div>
+            <div class="meta"><span class="tag">Three.js Demo</span></div>
+            <h3>3D Gothic Chase Game</h3>
+            <p>Partial game demo showcasing random character movement and vibe-coded mechanics.</p>
+          </div>
+          <a class="link" href="https://trancedemon-collab.github.io/my_apps/maizechase.html">Open Demo →</a>
+        </article>
+      </div>
+    </section>
+
+    <section>
+      <h2>Python Utilities (Direct Files)</h2>
+      <div class="grid-2">
+        <article class="card">
+          <div>
+            <div class="meta"><span class="tag">Python / PyQt6</span></div>
+            <h3>Timer Utility</h3>
+            <p>Direct Python file download (no separate landing page needed).</p>
+          </div>
+          <a class="link" href="https://github.com/trancedemon-collab/my_apps/blob/main/timer.py" target="_blank" rel="noopener">Download timer.py →</a>
+        </article>
+        <article class="card">
+          <div>
+            <div class="meta"><span class="tag">Python / KDE Plasma</span></div>
+            <h3>CPU Temp Alarm</h3>
+            <p>Desktop temperature monitor—browse the Python folder on GitHub.</p>
+          </div>
+          <a class="link" href="https://github.com/trancedemon-collab/my_apps/tree/main/python" target="_blank" rel="noopener">Browse python/ Folder →</a>
+        </article>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Contact (WhatsApp Preferred)</h2>
+      <ul class="contact-list">
+        <li><strong>Name:</strong> Bradford Risbert (Bradford R.)</li>
+        <li><strong>Preferred Contact:</strong> WhatsApp (<code>@B_Risbert</code>)</li>
+        <li><strong>Email:</strong> <a href="mailto:trancedemon@gmail.com">trancedemon@gmail.com</a></li>
+        <li><strong>Phone:</strong> <a href="tel:+919821320459">+91 9821320459</a></li>
+      </ul>
+    </section>
+
+    <footer>
+      Vibe-coded portfolio · No bloat, built to be tested and used.
+    </footer>
+  </div>
+</body>
+</html>
