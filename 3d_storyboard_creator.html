@@ -1,0 +1,2458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D Storyboard Creator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      overflow: hidden;
+    }
+    @media (max-width: 1023px) {
+      html, body {
+        overflow-y: auto;
+        height: auto;
+      }
+    }
+    #viewport-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      outline: none;
+    }
+    .drop-active {
+      outline: 3px dashed #3b82f6 !important;
+      outline-offset: -6px;
+    }
+    /* Crisp minimal scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.45);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.7);
+    }
+    /* Interactive Crop Frame Boundary Overlay */
+    #crop-box {
+      position: absolute;
+      box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.56);
+      border: 2px solid rgba(59, 130, 246, 0.95);
+      pointer-events: none;
+      z-index: 10;
+    }
+    #crop-box.is-custom {
+      border-style: dashed;
+    }
+    .crop-drag-bar {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translate(-50%, -100%);
+      pointer-events: auto;
+      cursor: move;
+      user-select: none;
+      touch-action: none;
+    }
+    .crop-handle {
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      background: #3b82f6;
+      border: 2px solid #ffffff;
+      border-radius: 3px;
+      pointer-events: auto;
+      touch-action: none;
+    }
+    .crop-handle.nw { top: -7px; left: -7px; cursor: nwse-resize; }
+    .crop-handle.ne { top: -7px; right: -7px; cursor: nesw-resize; }
+    .crop-handle.sw { bottom: -7px; left: -7px; cursor: nesw-resize; }
+    .crop-handle.se { bottom: -7px; right: -7px; cursor: nwse-resize; }
+  </style>
+  <!-- Single consistent version import map for Three.js 0.160.0 -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body class="bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased transition-colors duration-150">
+
+  <!-- Main App Shell -->
+  <div class="flex flex-col lg:h-screen w-full">
+
+    <!-- Top Header Bar -->
+    <header class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 shrink-0">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center shrink-0">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 6l2-3h4l-2 3m4 0l2-3h4l-2 3M4 6v12a2 2 0 002 2h12a2 2 0 002-2V6" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-sm font-semibold leading-tight tracking-tight">3D Storyboard Creator</h1>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-tight">On-demand render • Sandy Bridge friendly</p>
+        </div>
+      </div>
+
+      <!-- Quick Actions -->
+      <div class="flex flex-wrap items-center gap-1.5">
+        <label title="Load a 3D model (.glb, .gltf, .obj, .stl)" class="cursor-pointer px-2.5 py-1.5 text-xs font-medium rounded-lg bg-blue-600 hover:bg-blue-700 text-white transition">
+          Load 3D Model
+          <input id="file-input" type="file" accept=".glb,.gltf,.obj,.stl" class="hidden" />
+        </label>
+
+        <button id="btn-demo" type="button" title="Add movable studio mannequin dummy to the stage" class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition">
+          + Mannequin
+        </button>
+
+        <button id="btn-save-project" type="button" title="Export scene & storyboard setup as JSON" class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 transition">
+          Save .json
+        </button>
+
+        <label title="Import a previously saved JSON project" class="cursor-pointer px-2.5 py-1.5 text-xs font-medium rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition">
+          Load .json
+          <input id="project-file-input" type="file" accept=".json,application/json" class="hidden" />
+        </label>
+
+        <button id="btn-theme" type="button" title="Toggle Light/Dark theme" class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition" aria-label="Toggle Theme">
+          <svg class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m8.66-9H21M3 12h1m14.36-6.36l-.71.71M6.34 17.66l-.71.71m12.02 0l-.71-.71M6.34 6.34l-.71-.71M12 8a4 4 0 100 8 4 4 0 000-8z" />
+          </svg>
+          <svg class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Workspace Split -->
+    <main class="flex flex-col lg:flex-row flex-1 min-h-0 overflow-hidden">
+
+      <!-- 3D Viewport Area -->
+      <section class="relative flex flex-col flex-1 min-h-[55vh] lg:min-h-0 bg-slate-200 dark:bg-slate-900">
+        <!-- Drop Zone & Canvas Container -->
+        <div id="viewport-container" class="relative flex-1 w-full h-full overflow-hidden">
+          <canvas id="viewport-canvas"></canvas>
+
+          <!-- Interactive Frame Boundary / Crop Overlay -->
+          <div id="crop-box">
+            <!-- Small drag handle tab above the frame -->
+            <div id="crop-drag-bar" class="crop-drag-bar px-2 py-0.5 rounded-t bg-blue-600 text-white text-[10px] font-semibold tracking-wide whitespace-nowrap shadow">
+              <span id="crop-label">16:9 Widescreen</span> • Drag
+            </div>
+            <!-- 4 Corner Resize Handles -->
+            <div class="crop-handle nw" data-handle="nw" title="Resize boundary"></div>
+            <div class="crop-handle ne" data-handle="ne" title="Resize boundary"></div>
+            <div class="crop-handle sw" data-handle="sw" title="Resize boundary"></div>
+            <div class="crop-handle se" data-handle="se" title="Resize boundary"></div>
+          </div>
+
+          <!-- Top-Left Model Info & Format Note -->
+          <div class="pointer-events-none absolute top-2.5 left-2.5 right-2.5 flex flex-wrap items-start justify-between gap-2 z-20">
+            <div class="pointer-events-auto px-2.5 py-1.5 rounded-lg bg-white/90 dark:bg-slate-950/85 backdrop-blur-sm border border-slate-200/80 dark:border-slate-800 text-[11px] leading-snug max-w-xs">
+              <div id="model-name" class="font-medium text-slate-800 dark:text-slate-100 truncate">Empty Stage</div>
+              <div class="text-slate-500 dark:text-slate-400">
+                Supports <span class="font-medium">.glb, .gltf, .obj, .stl</span>.
+                Export <code class="px-0.5 rounded bg-slate-200 dark:bg-slate-800">.blend</code> as <code class="px-0.5 rounded bg-slate-200 dark:bg-slate-800">.glb</code>/<code class="px-0.5 rounded bg-slate-200 dark:bg-slate-800">.obj</code>.
+              </div>
+            </div>
+
+            <!-- Selected Slot Indicator Badge -->
+            <div id="active-slot-badge" class="pointer-events-none px-2.5 py-1 rounded-lg bg-blue-600 text-white text-xs font-medium shadow-sm">
+              Next Capture: Frame #1
+            </div>
+          </div>
+
+          <!-- Collapsible Lightweight Scene Builder / Blocking Panel -->
+          <div id="stage-panel" class="absolute top-11 right-2.5 w-72 max-h-[calc(100%-3.5rem)] flex flex-col rounded-xl bg-white/95 dark:bg-slate-950/95 backdrop-blur-sm border border-slate-200 dark:border-slate-800 shadow-lg z-20 overflow-hidden">
+            <div class="flex items-center justify-between px-2.5 py-2 border-b border-slate-200 dark:border-slate-800 shrink-0">
+              <span class="text-xs font-semibold">Stage / Blocking Objects</span>
+              <button id="btn-close-stage" type="button" class="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 text-sm font-bold leading-none px-1">&times;</button>
+            </div>
+            <!-- Single scrollable body so all tools remain accessible -->
+            <div class="flex-1 min-h-0 overflow-y-auto flex flex-col">
+            <!-- Add Buttons -->
+            <div class="p-2 grid grid-cols-2 gap-1.5 border-b border-slate-200 dark:border-slate-800 shrink-0">
+              <button type="button" data-add-prop="dummy" class="px-2 py-1 text-[11px] font-medium rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:hover:bg-blue-900/60 dark:text-blue-300 border border-blue-200 dark:border-blue-800 transition">+ Dummy</button>
+              <button type="button" data-add-prop="block" class="px-2 py-1 text-[11px] font-medium rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition">+ Block</button>
+              <button type="button" data-add-prop="beam" class="px-2 py-1 text-[11px] font-medium rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition">+ Beam / Bar</button>
+              <button type="button" data-add-prop="doorway" class="px-2 py-1 text-[11px] font-medium rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:hover:bg-amber-900/50 dark:text-amber-300 border border-amber-200 dark:border-amber-800 transition">+ Doorway</button>
+              <button type="button" data-add-prop="room" class="col-span-2 px-2 py-1 text-[11px] font-medium rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:hover:bg-amber-900/50 dark:text-amber-300 border border-amber-200 dark:border-amber-800 transition">+ Room / Door Area</button>
+              <button type="button" data-add-prop="table" class="px-2 py-1 text-[11px] font-medium rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition">+ Table</button>
+              <button type="button" data-add-prop="chair" class="px-2 py-1 text-[11px] font-medium rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition">+ Chair</button>
+              <button type="button" data-add-prop="sofa" class="px-2 py-1 text-[11px] font-medium rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition">+ Sofa</button>
+              <button type="button" data-add-prop="car" class="px-2 py-1 text-[11px] font-medium rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:hover:bg-emerald-900/50 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 transition">+ Car</button>
+            </div>
+            <!-- 3D Gizmo Mode Toggle (Move / Rotate / Scale) -->
+            <div class="px-2 py-1.5 flex items-center gap-1 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 shrink-0">
+              <span class="text-[10px] font-semibold text-slate-500 dark:text-slate-400 mr-auto">Gizmo:</span>
+              <button type="button" data-gizmo-mode="translate" title="Move on axes (Shortcut: G)" class="gizmo-btn px-2 py-0.5 text-[10px] font-semibold rounded bg-blue-600 text-white transition">Move</button>
+              <button type="button" data-gizmo-mode="rotate" title="Rotate on axes (Shortcut: R)" class="gizmo-btn px-2 py-0.5 text-[10px] font-semibold rounded bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-700 transition">Rotate</button>
+              <button type="button" data-gizmo-mode="scale" title="Scale on axes (Shortcut: S)" class="gizmo-btn px-2 py-0.5 text-[10px] font-semibold rounded bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-700 transition">Scale</button>
+            </div>
+            <!-- Object List -->
+            <div id="props-list" class="max-h-36 overflow-y-auto p-1.5 space-y-1 border-b border-slate-200 dark:border-slate-800 shrink-0"></div>
+            <!-- Selected Object Inspector -->
+            <div id="prop-inspector" class="p-2.5 space-y-2 text-[11px] shrink-0">
+              <p class="text-slate-400 dark:text-slate-500 text-center py-1">Add or click an object in the viewport to edit.</p>
+            </div>
+            <!-- Lightweight Motion Path & Video Export -->
+            <div class="p-2.5 space-y-2 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 text-[11px] shrink-0">
+              <div class="flex items-center justify-between">
+                <span class="font-semibold text-slate-700 dark:text-slate-200">Motion Path</span>
+                <span id="path-status" class="text-[10px] text-slate-400">0 pts</span>
+              </div>
+              <div class="grid grid-cols-2 gap-1.5">
+                <button id="btn-draw-path" type="button" class="px-2 py-1 text-[10px] font-semibold rounded-lg bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 transition">Draw Path</button>
+                <button id="btn-clear-path" type="button" class="px-2 py-1 text-[10px] font-semibold rounded-lg bg-slate-200 hover:bg-red-100 hover:text-red-600 dark:bg-slate-800 dark:hover:bg-red-950/60 dark:hover:text-red-400 text-slate-700 dark:text-slate-300 transition">Clear Path</button>
+              </div>
+              <div class="grid grid-cols-2 gap-1.5">
+                <label class="flex items-center justify-between px-1.5 py-0.5 rounded bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                  <span class="text-[10px] text-slate-500">Sec</span>
+                  <input id="anim-duration" type="number" min="1" max="30" step="0.5" value="4" class="w-10 text-right bg-transparent font-semibold text-[10px] focus:outline-none" />
+                </label>
+                <label class="flex items-center justify-between px-1.5 py-0.5 rounded bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                  <span class="text-[10px] text-slate-500">FPS</span>
+                  <select id="anim-fps" class="bg-transparent font-semibold text-[10px] focus:outline-none cursor-pointer">
+                    <option value="12">12</option>
+                    <option value="15" selected>15</option>
+                    <option value="24">24</option>
+                  </select>
+                </label>
+              </div>
+              <div class="flex items-center justify-between gap-2 text-[10px] text-slate-600 dark:text-slate-300">
+                <label class="inline-flex items-center gap-1 cursor-pointer">
+                  <input id="anim-loop" type="checkbox" checked class="accent-blue-600" />
+                  <span>Loop</span>
+                </label>
+                <label class="inline-flex items-center gap-1 cursor-pointer">
+                  <input id="anim-face" type="checkbox" checked class="accent-blue-600" />
+                  <span>Face path</span>
+                </label>
+              </div>
+              <div class="grid grid-cols-2 gap-1.5">
+                <button id="btn-play-anim" type="button" class="px-2 py-1 text-[10px] font-semibold rounded-lg bg-blue-600 hover:bg-blue-700 text-white transition">Play</button>
+                <button id="btn-export-video" type="button" class="px-2 py-1 text-[10px] font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white transition">Export Video</button>
+              </div>
+              <!-- Lightweight Camera Motion (Presets + Start/End) -->
+              <div class="pt-2 mt-1 border-t border-slate-200 dark:border-slate-800 space-y-1.5">
+                <div class="flex items-center justify-between">
+                  <span class="font-semibold text-slate-700 dark:text-slate-200">Camera Motion</span>
+                  <span id="cam-motion-status" class="text-[10px] text-slate-400">Static</span>
+                </div>
+                <select id="cam-preset" class="w-full px-1.5 py-1 rounded-lg bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-[10px] font-medium focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer">
+                  <option value="none" selected>None (Static)</option>
+                  <option value="orbit-l-90">Orbit Left 90°</option>
+                  <option value="orbit-r-90">Orbit Right 90°</option>
+                  <option value="orbit-l-180">Orbit Left 180°</option>
+                  <option value="orbit-r-180">Orbit Right 180°</option>
+                  <option value="push-in">Push-In (Dolly)</option>
+                  <option value="pull-out">Pull-Out (Reveal)</option>
+                  <option value="pan-l">Pan Left</option>
+                  <option value="pan-r">Pan Right</option>
+                  <option value="crane-up">Crane Up</option>
+                  <option value="crane-down">Crane Down</option>
+                  <option value="custom">Custom (Start → End)</option>
+                </select>
+                <div id="cam-custom-row" class="hidden grid grid-cols-3 gap-1">
+                  <button id="btn-cam-start" type="button" class="px-1.5 py-1 text-[10px] font-semibold rounded bg-slate-200 hover:bg-blue-100 hover:text-blue-700 dark:bg-slate-800 dark:hover:bg-blue-950/60 dark:hover:text-blue-300 transition">Set Start</button>
+                  <button id="btn-cam-end" type="button" class="px-1.5 py-1 text-[10px] font-semibold rounded bg-slate-200 hover:bg-blue-100 hover:text-blue-700 dark:bg-slate-800 dark:hover:bg-blue-950/60 dark:hover:text-blue-300 transition">Set End</button>
+                  <button id="btn-cam-clear" type="button" class="px-1.5 py-1 text-[10px] font-semibold rounded bg-slate-200 hover:bg-red-100 hover:text-red-600 dark:bg-slate-800 dark:hover:bg-red-950/60 dark:hover:text-red-400 transition">Clear</button>
+                </div>
+              </div>
+            </div>
+            </div><!-- /Single scrollable body -->
+          </div>
+
+          <!-- Toast / Status Notification -->
+          <div id="toast" class="pointer-events-none opacity-0 transition-opacity duration-200 absolute bottom-4 left-1/2 -translate-x-1/2 px-3 py-1.5 rounded-lg bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 text-xs font-medium shadow-lg z-30">
+            Ready
+          </div>
+
+          <!-- Loading / Error Overlay -->
+          <div id="loading-overlay" class="hidden absolute inset-0 bg-white/70 dark:bg-slate-950/70 flex items-center justify-center z-40">
+            <div id="loading-text" class="px-4 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-medium shadow">
+              Loading 3D model...
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Viewport Toolbar -->
+        <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 shrink-0">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <!-- Aspect Ratio / Frame Boundary Selector -->
+            <label class="inline-flex items-center gap-1.5 px-2 py-1 text-xs font-medium rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+              <span class="text-slate-500 dark:text-slate-400">Frame:</span>
+              <select id="select-aspect" class="bg-transparent font-semibold text-slate-900 dark:text-slate-100 focus:outline-none cursor-pointer">
+                <option value="16:9" selected>16:9 Widescreen</option>
+                <option value="2.39:1">2.39:1 Cinemascope</option>
+                <option value="4:3">4:3 Classic TV</option>
+                <option value="1:1">1:1 Square</option>
+                <option value="9:16">9:16 Portrait</option>
+                <option value="4:5">4:5 Social</option>
+                <option value="custom">Custom (Freeform)</option>
+              </select>
+            </label>
+
+            <button id="btn-toggle-frame" type="button" class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800 transition">
+              Overlay: On
+            </button>
+
+            <button id="btn-toggle-stage" type="button" class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800 transition">
+              Stage / Blocks
+            </button>
+
+            <button id="btn-reset-view" type="button" class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition">
+              Reset View
+            </button>
+
+            <button id="btn-toggle-grid" type="button" class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800 transition">
+              Grid: On
+            </button>
+
+            <button id="btn-toggle-bg" type="button" class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition">
+              BG: Auto
+            </button>
+
+            <button id="btn-toggle-sharpness" type="button" title="1x (Low) is recommended for older GPUs like Intel Sandy Bridge" class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition">
+              Sharpness: 1x
+            </button>
+          </div>
+
+          <!-- Primary Capture Button -->
+          <button id="btn-capture" type="button" class="inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-semibold rounded-lg bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white shadow-sm transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h2l1.5-2h7L17 7h2a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+              <circle cx="12" cy="13" r="3" />
+            </svg>
+            Capture Frame
+          </button>
+        </div>
+      </section>
+
+      <!-- Storyboard Panel -->
+      <aside class="w-full lg:w-[400px] xl:w-[440px] flex flex-col bg-white dark:bg-slate-900 border-t lg:border-t-0 lg:border-l border-slate-200 dark:border-slate-800 shrink-0 min-h-0">
+
+        <!-- Panel Controls: Title, Frame Count, Columns -->
+        <div class="p-3 border-b border-slate-200 dark:border-slate-800 space-y-2.5 shrink-0">
+          <div class="flex items-center gap-2">
+            <input id="sheet-title" type="text" value="Untitled Storyboard" placeholder="Storyboard Sheet Title"
+              class="flex-1 px-2.5 py-1.5 text-xs font-medium rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <button id="btn-clear-all" type="button" class="px-2.5 py-1.5 text-xs font-medium rounded-lg text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 border border-slate-200 dark:border-slate-800 transition">
+              Clear All
+            </button>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <label class="flex items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800">
+              <span>Frames</span>
+              <select id="select-frames" class="bg-transparent font-semibold text-slate-900 dark:text-slate-100 focus:outline-none cursor-pointer">
+                <option value="2">2</option>
+                <option value="4" selected>4</option>
+                <option value="6">6</option>
+                <option value="8">8</option>
+                <option value="9">9</option>
+                <option value="12">12</option>
+              </select>
+            </label>
+
+            <label class="flex items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800">
+              <span>Columns</span>
+              <select id="select-cols" class="bg-transparent font-semibold text-slate-900 dark:text-slate-100 focus:outline-none cursor-pointer">
+                <option value="2" selected>2</option>
+                <option value="3">3</option>
+                <option value="4">4</option>
+              </select>
+            </label>
+          </div>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">
+            Select a frame and press <kbd class="px-1 py-0.5 rounded bg-slate-200 dark:bg-slate-800 font-mono text-[10px]">Ctrl+V</kbd> to paste an image from clipboard, or drop/upload an image onto any frame.
+          </p>
+        </div>
+
+        <!-- Scrollable Frame Grid -->
+        <div class="flex-1 overflow-y-auto p-3 min-h-[200px]">
+          <div id="frames-grid" class="grid grid-cols-2 gap-2.5"></div>
+        </div>
+
+        <!-- Export Footer -->
+        <div class="p-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 space-y-2.5 shrink-0">
+          <div class="flex items-center justify-between gap-3 text-xs">
+            <label for="jpeg-quality" class="text-slate-600 dark:text-slate-400 shrink-0">JPEG Quality: <span id="jpeg-quality-val" class="font-semibold text-slate-800 dark:text-slate-200">90%</span></label>
+            <input id="jpeg-quality" type="range" min="40" max="100" step="5" value="90" class="w-full accent-blue-600 cursor-pointer" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btn-export-png" type="button" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg bg-slate-900 hover:bg-slate-800 text-white dark:bg-slate-100 dark:hover:bg-white dark:text-slate-900 transition">
+              Export PNG
+            </button>
+            <button id="btn-export-jpg" type="button" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg bg-blue-600 hover:bg-blue-700 text-white transition">
+              Export JPEG
+            </button>
+          </div>
+
+          <button id="btn-copy-prompt" type="button" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg bg-slate-200/80 hover:bg-slate-300/80 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border border-slate-300/70 dark:border-slate-700 transition">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+            </svg>
+            Copy AI Video Adherence Prompt
+          </button>
+        </div>
+
+      </aside>
+    </main>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { TransformControls } from 'three/addons/controls/TransformControls.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
+    import { STLLoader } from 'three/addons/loaders/STLLoader.js';
+
+    // ---------------------------------------------------------
+    // 1. State & Constants
+    // ---------------------------------------------------------
+    const SHOT_ANGLES = ['', 'WS (Wide)', 'MS (Medium)', 'CU (Close-Up)', 'ECU (Extreme CU)', 'Low Angle', 'High Angle', 'OTS', 'Dutch Angle', 'Top-Down'];
+    const ASPECT_MAP = {
+      '16:9': 16 / 9,
+      '2.39:1': 2.39,
+      '4:3': 4 / 3,
+      '1:1': 1,
+      '9:16': 9 / 16,
+      '4:5': 4 / 5,
+      'custom': null,
+    };
+
+    const state = {
+      frameCount: 4,
+      columns: 2,
+      selectedIndex: 0,
+      frames: [],
+      showGrid: true,
+      showFrameOverlay: true,
+      aspectKey: '16:9',
+      crop: { x: 40, y: 40, w: 320, h: 180 }, // In CSS pixels relative to viewport-container
+      bgMode: 'auto',
+      highSharpness: false,
+      defaultCameraPos: new THREE.Vector3(3.2, 2.3, 4.2),
+      defaultTarget: new THREE.Vector3(0, 1.0, 0),
+    };
+
+    function syncFramesArray() {
+      while (state.frames.length < state.frameCount) {
+        state.frames.push({ image: null, angle: '', caption: '' });
+      }
+      if (state.frames.length > state.frameCount) state.frames.length = state.frameCount;
+      if (state.selectedIndex >= state.frameCount) state.selectedIndex = state.frameCount - 1;
+    }
+    syncFramesArray();
+
+    // DOM References
+    const elCanvas = document.getElementById('viewport-canvas');
+    const elContainer = document.getElementById('viewport-container');
+    const elCropBox = document.getElementById('crop-box');
+    const elCropLabel = document.getElementById('crop-label');
+    const elCropDragBar = document.getElementById('crop-drag-bar');
+    const elFramesGrid = document.getElementById('frames-grid');
+    const elActiveBadge = document.getElementById('active-slot-badge');
+    const elModelName = document.getElementById('model-name');
+    const elToast = document.getElementById('toast');
+    const elLoading = document.getElementById('loading-overlay');
+    const elLoadingText = document.getElementById('loading-text');
+    const elSheetTitle = document.getElementById('sheet-title');
+    const elSelectFrames = document.getElementById('select-frames');
+    const elSelectCols = document.getElementById('select-cols');
+    const elSelectAspect = document.getElementById('select-aspect');
+    const elJpegQuality = document.getElementById('jpeg-quality');
+    const elJpegQualityVal = document.getElementById('jpeg-quality-val');
+
+    let toastTimer = null;
+    function showToast(msg) {
+      elToast.textContent = msg;
+      elToast.classList.remove('opacity-0');
+      elToast.classList.add('opacity-100');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        elToast.classList.remove('opacity-100');
+        elToast.classList.add('opacity-0');
+      }, 2400);
+    }
+
+    // ---------------------------------------------------------
+    // 2. Theme Management
+    // ---------------------------------------------------------
+    let scene, camera, renderer, controls, transformControls, gridHelper, modelGroup, propsGroup, pathsGroup;
+
+    const mediaDark = window.matchMedia('(prefers-color-scheme: dark)');
+    function applyTheme(isDark) {
+      document.documentElement.classList.toggle('dark', isDark);
+      updateSceneBackground();
+    }
+    const savedTheme = localStorage.getItem('sb-theme');
+    applyTheme(savedTheme ? savedTheme === 'dark' : mediaDark.matches);
+
+    mediaDark.addEventListener('change', (e) => {
+      if (!localStorage.getItem('sb-theme')) applyTheme(e.matches);
+    });
+    document.getElementById('btn-theme').addEventListener('click', () => {
+      const nextDark = !document.documentElement.classList.contains('dark');
+      localStorage.setItem('sb-theme', nextDark ? 'dark' : 'light');
+      applyTheme(nextDark);
+    });
+
+    // ---------------------------------------------------------
+    // 3. Lightweight Three.js Setup (On-Demand Render)
+    // ---------------------------------------------------------
+    function initThree() {
+      scene = new THREE.Scene();
+      camera = new THREE.PerspectiveCamera(45, 16 / 9, 0.05, 1000);
+      camera.position.copy(state.defaultCameraPos);
+
+      renderer = new THREE.WebGLRenderer({
+        canvas: elCanvas,
+        antialias: true,
+        powerPreference: 'default',
+        preserveDrawingBuffer: true,
+      });
+      renderer.shadowMap.enabled = false;
+      renderer.setPixelRatio(1);
+
+      controls = new OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = false;
+      controls.target.copy(state.defaultTarget);
+      controls.update();
+
+      scene.add(new THREE.AmbientLight(0xffffff, 0.85));
+      const keyLight = new THREE.DirectionalLight(0xffffff, 1.15);
+      keyLight.position.set(5, 8, 6);
+      scene.add(keyLight);
+
+      const fillLight = new THREE.DirectionalLight(0xcbd5e1, 0.5);
+      fillLight.position.set(-5, 3, -4);
+      scene.add(fillLight);
+
+      gridHelper = new THREE.GridHelper(10, 10, 0x64748b, 0x94a3b8);
+      gridHelper.material.transparent = true;
+      gridHelper.material.opacity = 0.45;
+      scene.add(gridHelper);
+
+      modelGroup = new THREE.Group();
+      scene.add(modelGroup);
+
+      propsGroup = new THREE.Group();
+      scene.add(propsGroup);
+
+      pathsGroup = new THREE.Group();
+      scene.add(pathsGroup);
+
+      // Interactive 3D Axis Gizmo for freestyle dragging / rotating / scaling
+      transformControls = new TransformControls(camera, renderer.domElement);
+      transformControls.setSize(0.75);
+      transformControls.addEventListener('change', requestRender);
+      transformControls.addEventListener('dragging-changed', (e) => {
+        // Lock camera orbit while actively dragging an object axis
+        controls.enabled = !e.value;
+      });
+      transformControls.addEventListener('objectChange', () => {
+        // Keep inspector number inputs synced after dragging
+        if (propsState.selectedId !== null) renderPropInspector();
+      });
+      scene.add(transformControls);
+
+      controls.addEventListener('change', requestRender);
+    }
+
+    let renderRequested = false;
+    function renderScene() {
+      renderRequested = false;
+      if (renderer && scene && camera) {
+        renderer.render(scene, camera);
+      }
+    }
+    function requestRender() {
+      if (!renderRequested) {
+        renderRequested = true;
+        requestAnimationFrame(renderScene);
+      }
+    }
+
+    function updateSceneBackground() {
+      if (!scene) return;
+      const isDark = document.documentElement.classList.contains('dark');
+      let colorHex = isDark ? 0x0f172a : 0xe2e8f0;
+      if (state.bgMode === 'light') colorHex = 0xf1f5f9;
+      if (state.bgMode === 'dark') colorHex = 0x0b1120;
+      if (state.bgMode === 'mid') colorHex = 0x64748b;
+      scene.background = new THREE.Color(colorHex);
+      requestRender();
+    }
+
+    // ---------------------------------------------------------
+    // 4. Viewport Crop / Frame Boundary Overlay Logic
+    // ---------------------------------------------------------
+    function applyCropBoxDOM() {
+      elCropBox.style.display = state.showFrameOverlay ? 'block' : 'none';
+      elCropBox.style.left = `${state.crop.x}px`;
+      elCropBox.style.top = `${state.crop.y}px`;
+      elCropBox.style.width = `${state.crop.w}px`;
+      elCropBox.style.height = `${state.crop.h}px`;
+      elCropBox.classList.toggle('is-custom', state.aspectKey === 'custom');
+
+      const labelText = state.aspectKey === 'custom'
+        ? `Custom ${Math.round(state.crop.w)}×${Math.round(state.crop.h)}`
+        : elSelectAspect.options[elSelectAspect.selectedIndex].text;
+      elCropLabel.textContent = labelText;
+    }
+
+    function centerCropBoxForAspect(aspectKey) {
+      const cw = elContainer.clientWidth;
+      const ch = elContainer.clientHeight;
+      if (cw < 40 || ch < 40) return;
+
+      const pad = 36;
+      const maxW = Math.max(80, cw - pad * 2);
+      const maxH = Math.max(80, ch - pad * 2 - 24); // Extra room for top drag tab
+
+      const ratio = ASPECT_MAP[aspectKey];
+      let w, h;
+      if (!ratio) {
+        // Custom default: 75% width, 65% height
+        w = Math.round(maxW * 0.8);
+        h = Math.round(maxH * 0.78);
+      } else {
+        if (maxW / maxH > ratio) {
+          h = maxH;
+          w = h * ratio;
+        } else {
+          w = maxW;
+          h = w / ratio;
+        }
+      }
+
+      state.crop.w = Math.max(60, Math.round(w));
+      state.crop.h = Math.max(60, Math.round(h));
+      state.crop.x = Math.round((cw - state.crop.w) / 2);
+      state.crop.y = Math.round((ch - state.crop.h) / 2 + 10);
+      applyCropBoxDOM();
+    }
+
+    function clampCropBox() {
+      const cw = elContainer.clientWidth;
+      const ch = elContainer.clientHeight;
+      state.crop.w = Math.min(Math.max(60, state.crop.w), cw);
+      state.crop.h = Math.min(Math.max(60, state.crop.h), ch);
+      state.crop.x = Math.min(Math.max(0, state.crop.x), cw - state.crop.w);
+      state.crop.y = Math.min(Math.max(20, state.crop.y), ch - state.crop.h);
+    }
+
+    // Drag to Move & Corner Handles to Resize
+    let dragMode = null; // 'move' | 'nw' | 'ne' | 'sw' | 'se'
+    let dragStart = { px: 0, py: 0, x: 0, y: 0, w: 0, h: 0 };
+
+    function startCropInteraction(e, mode) {
+      e.preventDefault();
+      e.stopPropagation();
+      const pt = e.touches ? e.touches[0] : e;
+      dragMode = mode;
+      dragStart = {
+        px: pt.clientX,
+        py: pt.clientY,
+        x: state.crop.x,
+        y: state.crop.y,
+        w: state.crop.w,
+        h: state.crop.h,
+      };
+    }
+
+    elCropDragBar.addEventListener('mousedown', (e) => startCropInteraction(e, 'move'));
+    elCropDragBar.addEventListener('touchstart', (e) => startCropInteraction(e, 'move'), { passive: false });
+
+    elCropBox.querySelectorAll('.crop-handle').forEach((handle) => {
+      const mode = handle.dataset.handle;
+      handle.addEventListener('mousedown', (e) => startCropInteraction(e, mode));
+      handle.addEventListener('touchstart', (e) => startCropInteraction(e, mode), { passive: false });
+    });
+
+    function onCropMove(e) {
+      if (!dragMode) return;
+      const pt = e.touches ? e.touches[0] : e;
+      const dx = pt.clientX - dragStart.px;
+      const dy = pt.clientY - dragStart.py;
+      const cw = elContainer.clientWidth;
+      const ch = elContainer.clientHeight;
+      const ratio = ASPECT_MAP[state.aspectKey];
+
+      if (dragMode === 'move') {
+        state.crop.x = Math.min(Math.max(0, dragStart.x + dx), cw - state.crop.w);
+        state.crop.y = Math.min(Math.max(20, dragStart.y + dy), ch - state.crop.h);
+      } else {
+        let newX = dragStart.x;
+        let newY = dragStart.y;
+        let newW = dragStart.w;
+        let newH = dragStart.h;
+
+        if (dragMode.includes('e')) newW = dragStart.w + dx;
+        if (dragMode.includes('s')) newH = dragStart.h + dy;
+        if (dragMode.includes('w')) {
+          newW = dragStart.w - dx;
+          newX = dragStart.x + dx;
+        }
+        if (dragMode.includes('n')) {
+          newH = dragStart.h - dy;
+          newY = dragStart.y + dy;
+        }
+
+        if (newW < 60) {
+          if (dragMode.includes('w')) newX = dragStart.x + dragStart.w - 60;
+          newW = 60;
+        }
+        if (newH < 60) {
+          if (dragMode.includes('n')) newY = dragStart.y + dragStart.h - 60;
+          newH = 60;
+        }
+
+        // Maintain aspect ratio for preset modes
+        if (ratio) {
+          newH = newW / ratio;
+          if (dragMode.includes('n')) {
+            newY = dragStart.y + dragStart.h - newH;
+          }
+          if (newY < 20) {
+            newY = 20;
+            newH = dragStart.y + dragStart.h - 20;
+            newW = newH * ratio;
+          }
+          if (newY + newH > ch) {
+            newH = ch - newY;
+            newW = newH * ratio;
+          }
+          if (newX < 0) {
+            newX = 0;
+            newW = dragStart.x + dragStart.w;
+            newH = newW / ratio;
+          }
+          if (newX + newW > cw) {
+            newW = cw - newX;
+            newH = newW / ratio;
+          }
+        }
+
+        state.crop.x = Math.max(0, newX);
+        state.crop.y = Math.max(20, newY);
+        state.crop.w = Math.min(newW, cw - state.crop.x);
+        state.crop.h = Math.min(newH, ch - state.crop.y);
+      }
+
+      applyCropBoxDOM();
+    }
+
+    function endCropInteraction() {
+      dragMode = null;
+    }
+
+    window.addEventListener('mousemove', onCropMove);
+    window.addEventListener('mouseup', endCropInteraction);
+    window.addEventListener('touchmove', onCropMove, { passive: false });
+    window.addEventListener('touchend', endCropInteraction);
+
+    elSelectAspect.addEventListener('change', () => {
+      state.aspectKey = elSelectAspect.value;
+      centerCropBoxForAspect(state.aspectKey);
+    });
+
+    const btnToggleFrame = document.getElementById('btn-toggle-frame');
+    btnToggleFrame.addEventListener('click', () => {
+      state.showFrameOverlay = !state.showFrameOverlay;
+      btnToggleFrame.textContent = `Overlay: ${state.showFrameOverlay ? 'On' : 'Off'}`;
+      applyCropBoxDOM();
+    });
+
+    function resizeViewport() {
+      const width = elContainer.clientWidth;
+      const height = elContainer.clientHeight;
+      if (width === 0 || height === 0 || !renderer) return;
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+      renderer.setSize(width, height, false);
+      if (state.aspectKey === 'custom') clampCropBox();
+      else centerCropBoxForAspect(state.aspectKey);
+      renderScene();
+    }
+
+    window.addEventListener('resize', resizeViewport);
+    if (window.ResizeObserver) {
+      new ResizeObserver(resizeViewport).observe(elContainer);
+    }
+
+    // ---------------------------------------------------------
+    // 5. Built-in Procedural Low-Poly Filmmaker Mannequin
+    // ---------------------------------------------------------
+    function clearModelGroup() {
+      while (modelGroup.children.length > 0) {
+        const obj = modelGroup.children[0];
+        modelGroup.remove(obj);
+        obj.traverse((child) => {
+          if (child.geometry) child.geometry.dispose();
+          if (child.material) {
+            if (Array.isArray(child.material)) child.material.forEach((m) => m.dispose());
+            else child.material.dispose();
+          }
+        });
+      }
+    }
+
+    function loadDemoMannequin() {
+      clearModelGroup();
+      const root = new THREE.Group();
+
+      const bodyMat = new THREE.MeshLambertMaterial({ color: 0x3b82f6 });
+      const jointMat = new THREE.MeshLambertMaterial({ color: 0x334155 });
+      const headMat = new THREE.MeshLambertMaterial({ color: 0xf8fafc });
+      const accentMat = new THREE.MeshLambertMaterial({ color: 0xf59e0b });
+
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.62, 0.1, 16), jointMat);
+      base.position.y = 0.05;
+      root.add(base);
+
+      const legGeo = new THREE.BoxGeometry(0.18, 0.78, 0.18);
+      const legL = new THREE.Mesh(legGeo, jointMat);
+      legL.position.set(-0.16, 0.49, 0);
+      const legR = new THREE.Mesh(legGeo, jointMat);
+      legR.position.set(0.16, 0.49, 0);
+      root.add(legL, legR);
+
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.68, 0.28), bodyMat);
+      torso.position.y = 1.24;
+      root.add(torso);
+
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 0.12, 10), jointMat);
+      neck.position.y = 1.62;
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.34, 0.32), headMat);
+      head.position.y = 1.84;
+      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.08, 0.05), accentMat);
+      visor.position.set(0, 1.87, 0.165);
+      root.add(neck, head, visor);
+
+      const armGeo = new THREE.BoxGeometry(0.14, 0.64, 0.14);
+      const armL = new THREE.Mesh(armGeo, bodyMat);
+      armL.position.set(-0.4, 1.24, 0.06);
+      armL.rotation.x = -0.25;
+      armL.rotation.z = 0.12;
+      const armR = new THREE.Mesh(armGeo, bodyMat);
+      armR.position.set(0.4, 1.28, -0.04);
+      armR.rotation.x = 0.2;
+      armR.rotation.z = -0.12;
+      root.add(armL, armR);
+
+      const slate = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.22, 0.04), jointMat);
+      slate.position.set(-0.46, 0.96, 0.22);
+      slate.rotation.y = 0.35;
+      const topStick = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.05, 0.05), accentMat);
+      topStick.position.set(-0.46, 1.09, 0.22);
+      topStick.rotation.y = 0.35;
+      topStick.rotation.z = 0.22;
+      root.add(slate, topStick);
+
+      modelGroup.add(root);
+      elModelName.textContent = 'Built-in Studio Mannequin';
+      fitCameraToObject(modelGroup);
+    }
+
+    function fitCameraToObject(object) {
+      const box = new THREE.Box3().setFromObject(object);
+      if (box.isEmpty()) return;
+
+      const size = box.getSize(new THREE.Vector3());
+      const center = box.getCenter(new THREE.Vector3());
+      const maxDim = Math.max(size.x, size.y, size.z, 0.01);
+
+      object.position.x -= center.x;
+      object.position.z -= center.z;
+      object.position.y -= box.min.y;
+
+      const fov = camera.fov * (Math.PI / 180);
+      let distance = Math.abs(maxDim / (2 * Math.tan(fov / 2))) * 1.65;
+      distance = Math.max(distance, 1.5);
+
+      const newTarget = new THREE.Vector3(0, size.y * 0.48, 0);
+      const newPos = new THREE.Vector3(distance * 0.65, size.y * 0.72 + distance * 0.2, distance * 0.95);
+
+      state.defaultTarget.copy(newTarget);
+      state.defaultCameraPos.copy(newPos);
+
+      camera.near = Math.max(0.01, maxDim / 200);
+      camera.far = Math.max(500, maxDim * 100);
+      camera.updateProjectionMatrix();
+
+      controls.target.copy(newTarget);
+      camera.position.copy(newPos);
+      controls.update();
+      requestRender();
+    }
+
+    // ---------------------------------------------------------
+    // 6. Model File Loading (GLB, GLTF, OBJ, STL)
+    // ---------------------------------------------------------
+    const gltfLoader = new GLTFLoader();
+    const objLoader = new OBJLoader();
+    const stlLoader = new STLLoader();
+
+    function handleModelFile(file) {
+      if (!file) return;
+      const ext = file.name.split('.').pop().toLowerCase();
+
+      if (ext === 'blend') {
+        showToast('Export .blend as .glb or .obj from Blender');
+        return;
+      }
+      if (!['glb', 'gltf', 'obj', 'stl'].includes(ext)) {
+        showToast('Unsupported format. Use .glb, .gltf, .obj, or .stl');
+        return;
+      }
+
+      elLoadingText.textContent = `Loading ${file.name}...`;
+      elLoading.classList.remove('hidden');
+      const reader = new FileReader();
+
+      reader.onerror = () => {
+        elLoading.classList.add('hidden');
+        showToast('Error reading file');
+      };
+
+      reader.onload = (e) => {
+        try {
+          const data = e.target.result;
+          clearModelGroup();
+
+          if (ext === 'glb' || ext === 'gltf') {
+            gltfLoader.parse(
+              data,
+              '',
+              (gltf) => {
+                modelGroup.add(gltf.scene);
+                elModelName.textContent = file.name;
+                fitCameraToObject(modelGroup);
+                elLoading.classList.add('hidden');
+                showToast(`Loaded ${file.name}`);
+              },
+              () => {
+                elLoading.classList.add('hidden');
+                showToast('Failed to parse GLB/GLTF');
+                loadDemoMannequin();
+              }
+            );
+          } else if (ext === 'obj') {
+            const obj = objLoader.parse(data);
+            obj.traverse((child) => {
+              if (child.isMesh && !child.material) {
+                child.material = new THREE.MeshLambertMaterial({ color: 0xcbd5e1 });
+              }
+            });
+            modelGroup.add(obj);
+            elModelName.textContent = file.name;
+            fitCameraToObject(modelGroup);
+            elLoading.classList.add('hidden');
+            showToast(`Loaded ${file.name}`);
+          } else if (ext === 'stl') {
+            const geom = stlLoader.parse(data);
+            geom.computeVertexNormals();
+            const mat = new THREE.MeshLambertMaterial({ color: 0x94a3b8 });
+            const mesh = new THREE.Mesh(geom, mat);
+            mesh.rotation.x = -Math.PI / 2;
+            modelGroup.add(mesh);
+            elModelName.textContent = file.name;
+            fitCameraToObject(modelGroup);
+            elLoading.classList.add('hidden');
+            showToast(`Loaded ${file.name}`);
+          }
+        } catch (err) {
+          elLoading.classList.add('hidden');
+          showToast('Error loading 3D model');
+          console.error(err);
+        }
+      };
+
+      if (ext === 'obj') reader.readAsText(file);
+      else reader.readAsArrayBuffer(file);
+    }
+
+    document.getElementById('file-input').addEventListener('change', (e) => {
+      handleModelFile(e.target.files[0]);
+      e.target.value = '';
+    });
+
+    ['dragenter', 'dragover'].forEach((evt) => {
+      elContainer.addEventListener(evt, (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        elContainer.classList.add('drop-active');
+      });
+    });
+    ['dragleave', 'drop'].forEach((evt) => {
+      elContainer.addEventListener(evt, (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        elContainer.classList.remove('drop-active');
+      });
+    });
+    elContainer.addEventListener('drop', (e) => {
+      const file = e.dataTransfer?.files?.[0];
+      if (file) handleModelFile(file);
+    });
+
+    // ---------------------------------------------------------
+    // 7. Toolbar Controls
+    // ---------------------------------------------------------
+    document.getElementById('btn-demo').addEventListener('click', () => {
+      addProp('dummy');
+    });
+
+    document.getElementById('btn-reset-view').addEventListener('click', () => {
+      camera.position.copy(state.defaultCameraPos);
+      controls.target.copy(state.defaultTarget);
+      controls.update();
+      requestRender();
+    });
+
+    const btnGrid = document.getElementById('btn-toggle-grid');
+    btnGrid.addEventListener('click', () => {
+      state.showGrid = !state.showGrid;
+      gridHelper.visible = state.showGrid;
+      btnGrid.textContent = `Grid: ${state.showGrid ? 'On' : 'Off'}`;
+      requestRender();
+    });
+
+    const btnBg = document.getElementById('btn-toggle-bg');
+    const bgModes = ['auto', 'light', 'dark', 'mid'];
+    const bgLabels = { auto: 'Auto', light: 'Light', dark: 'Dark', mid: 'Mid Gray' };
+    btnBg.addEventListener('click', () => {
+      const idx = (bgModes.indexOf(state.bgMode) + 1) % bgModes.length;
+      state.bgMode = bgModes[idx];
+      btnBg.textContent = `BG: ${bgLabels[state.bgMode]}`;
+      updateSceneBackground();
+    });
+
+    const btnSharpness = document.getElementById('btn-toggle-sharpness');
+    btnSharpness.addEventListener('click', () => {
+      state.highSharpness = !state.highSharpness;
+      const ratio = state.highSharpness ? Math.min(window.devicePixelRatio || 1, 2) : 1;
+      renderer.setPixelRatio(ratio);
+      btnSharpness.textContent = state.highSharpness ? `Sharpness: ${ratio}x` : 'Sharpness: 1x';
+      resizeViewport();
+    });
+
+    // ---------------------------------------------------------
+    // 7b. Lightweight Stage / Blocking Objects (Dummies, Blocks, Doorways)
+    // ---------------------------------------------------------
+    const elStagePanel = document.getElementById('stage-panel');
+    const elBtnStage = document.getElementById('btn-toggle-stage');
+    const elPropsList = document.getElementById('props-list');
+    const elPropInspector = document.getElementById('prop-inspector');
+
+    const propsState = {
+      items: [], // { id, name, type, color, group, pathPoints, pathLine }
+      selectedId: null,
+      nextId: 1,
+    };
+
+    // Motion Path & Animation State
+    const animState = {
+      drawing: false,
+      playing: false,
+      recording: false,
+      rafId: null,
+      startTime: 0,
+      duration: 4,
+      fps: 15,
+      loop: true,
+      facePath: true,
+      camPreset: 'none',
+      camStart: null, // { pos: [x,y,z], target: [x,y,z] }
+      camEnd: null,   // { pos: [x,y,z], target: [x,y,z] }
+      camBasePos: null,
+      camBaseTarget: null,
+    };
+    const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    const planeHit = new THREE.Vector3();
+
+    const DUMMY_COLORS = ['#ef4444', '#3b82f6', '#10b981', '#f59e0b', '#a855f7', '#ec4899'];
+
+    function setGroupColor(group, hexColor) {
+      const col = new THREE.Color(hexColor);
+      group.traverse((child) => {
+        if (child.isMesh && child.material && !child.userData.keepColor) {
+          child.material.color.copy(col);
+        }
+      });
+    }
+
+    function buildPropGroup(type, colorHex) {
+      const g = new THREE.Group();
+      const mat = new THREE.MeshLambertMaterial({ color: colorHex });
+
+      if (type === 'dummy') {
+        const visorMat = new THREE.MeshLambertMaterial({ color: 0xf8fafc });
+        // Legs
+        const legGeo = new THREE.BoxGeometry(0.16, 0.78, 0.16);
+        const legL = new THREE.Mesh(legGeo, mat);
+        legL.position.set(-0.14, 0.39, 0);
+        const legR = new THREE.Mesh(legGeo, mat);
+        legR.position.set(0.14, 0.39, 0);
+        // Torso
+        const torso = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.66, 0.24), mat);
+        torso.position.set(0, 1.11, 0);
+        // Head + front-facing visor strip so you always see which way the actor faces
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.3, 0.28), mat);
+        head.position.set(0, 1.62, 0);
+        const visor = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.06, 0.04), visorMat);
+        visor.position.set(0, 1.65, 0.14);
+        visor.userData.keepColor = true;
+        // Arms
+        const armGeo = new THREE.BoxGeometry(0.12, 0.58, 0.12);
+        const armL = new THREE.Mesh(armGeo, mat);
+        armL.position.set(-0.34, 1.12, 0);
+        const armR = new THREE.Mesh(armGeo, mat);
+        armR.position.set(0.34, 1.12, 0);
+        g.add(legL, legR, torso, head, visor, armL, armR);
+      } else if (type === 'block') {
+        const box = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), mat);
+        box.position.y = 0.5;
+        g.add(box);
+      } else if (type === 'beam') {
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.14, 0.14), mat);
+        bar.position.y = 0.07;
+        g.add(bar);
+      } else if (type === 'doorway') {
+        const postGeo = new THREE.BoxGeometry(0.14, 2.15, 0.2);
+        const leftPost = new THREE.Mesh(postGeo, mat);
+        leftPost.position.set(-0.52, 1.075, 0);
+        const rightPost = new THREE.Mesh(postGeo, mat);
+        rightPost.position.set(0.52, 1.075, 0);
+        const header = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.16, 0.2), mat);
+        header.position.set(0, 2.15, 0);
+        g.add(leftPost, rightPost, header);
+      } else if (type === 'room') {
+        // Lightweight corner room with floor, back wall + open doorway cutout, and one side wall
+        const floorMat = new THREE.MeshLambertMaterial({ color: 0xcbd5e1 });
+        const floor = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.06, 4.4), floorMat);
+        floor.position.set(0, -0.03, 0);
+        floor.userData.keepColor = true;
+        // Back wall left/right/header leaving a 1.1m x 2.1m open doorway in the middle
+        const wallL = new THREE.Mesh(new THREE.BoxGeometry(2.05, 2.6, 0.14), mat);
+        wallL.position.set(-1.575, 1.3, -2.13);
+        const wallR = new THREE.Mesh(new THREE.BoxGeometry(2.05, 2.6, 0.14), mat);
+        wallR.position.set(1.575, 1.3, -2.13);
+        const header = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.5, 0.14), mat);
+        header.position.set(0, 2.35, -2.13);
+        // Side wall
+        const sideWall = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.6, 4.4), mat);
+        sideWall.position.set(-2.53, 1.3, 0);
+        g.add(floor, wallL, wallR, header, sideWall);
+      } else if (type === 'table') {
+        const top = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.08, 0.85), mat);
+        top.position.set(0, 0.74, 0);
+        const legGeo = new THREE.BoxGeometry(0.08, 0.72, 0.08);
+        const legs = [[-0.66, 0.36, -0.34], [0.66, 0.36, -0.34], [-0.66, 0.36, 0.34], [0.66, 0.36, 0.34]];
+        legs.forEach(([x, y, z]) => {
+          const leg = new THREE.Mesh(legGeo, mat);
+          leg.position.set(x, y, z);
+          g.add(leg);
+        });
+        g.add(top);
+      } else if (type === 'chair') {
+        const seat = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.06, 0.46), mat);
+        seat.position.set(0, 0.44, 0);
+        const back = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.5, 0.06), mat);
+        back.position.set(0, 0.72, -0.2);
+        const legGeo = new THREE.BoxGeometry(0.05, 0.44, 0.05);
+        [[-0.18, 0.22, -0.18], [0.18, 0.22, -0.18], [-0.18, 0.22, 0.18], [0.18, 0.22, 0.18]].forEach(([x, y, z]) => {
+          const leg = new THREE.Mesh(legGeo, mat);
+          leg.position.set(x, y, z);
+          g.add(leg);
+        });
+        g.add(seat, back);
+      } else if (type === 'sofa') {
+        const base = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.42, 0.8), mat);
+        base.position.set(0, 0.21, 0);
+        const back = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.5, 0.2), mat);
+        back.position.set(0, 0.67, -0.3);
+        const armGeo = new THREE.BoxGeometry(0.18, 0.32, 0.8);
+        const armL = new THREE.Mesh(armGeo, mat);
+        armL.position.set(-0.86, 0.54, 0);
+        const armR = new THREE.Mesh(armGeo, mat);
+        armR.position.set(0.86, 0.54, 0);
+        g.add(base, back, armL, armR);
+      } else if (type === 'car') {
+        const wheelMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
+        const glassMat = new THREE.MeshLambertMaterial({ color: 0x94a3b8 });
+        // Lower body
+        const body = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.6, 4.0), mat);
+        body.position.set(0, 0.55, 0);
+        // Cabin
+        const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.52, 2.0), mat);
+        cabin.position.set(0, 1.1, -0.2);
+        // Front & rear windshield strip
+        const glass = new THREE.Mesh(new THREE.BoxGeometry(1.58, 0.34, 1.65), glassMat);
+        glass.position.set(0, 1.12, -0.2);
+        glass.userData.keepColor = true;
+        // 4 Wheels
+        const wheelGeo = new THREE.CylinderGeometry(0.32, 0.32, 0.22, 12);
+        wheelGeo.rotateZ(Math.PI / 2);
+        [[-0.86, 0.32, 1.25], [0.86, 0.32, 1.25], [-0.86, 0.32, -1.25], [0.86, 0.32, -1.25]].forEach(([x, y, z]) => {
+          const w = new THREE.Mesh(wheelGeo, wheelMat);
+          w.position.set(x, y, z);
+          w.userData.keepColor = true;
+          g.add(w);
+        });
+        g.add(body, cabin, glass);
+      }
+
+      return g;
+    }
+
+    function attachGizmoToSelected() {
+      if (!transformControls) return;
+      const item = propsState.items.find((i) => i.id === propsState.selectedId);
+      if (item) transformControls.attach(item.group);
+      else transformControls.detach();
+      requestRender();
+    }
+
+    function addProp(type) {
+      const id = propsState.nextId++;
+      let color = '#64748b';
+      let label = 'Block';
+      if (type === 'dummy') {
+        const dummyCount = propsState.items.filter((i) => i.type === 'dummy').length;
+        color = DUMMY_COLORS[dummyCount % DUMMY_COLORS.length];
+        label = `Dummy ${dummyCount + 1}`;
+      } else if (type === 'beam') {
+        color = '#94a3b8';
+        label = `Beam ${id}`;
+      } else if (type === 'doorway') {
+        color = '#b45309';
+        label = `Doorway ${id}`;
+      } else if (type === 'room') {
+        color = '#d6d3d1';
+        label = `Room ${id}`;
+      } else if (type === 'table') {
+        color = '#92400e';
+        label = `Table ${id}`;
+      } else if (type === 'chair') {
+        color = '#b45309';
+        label = `Chair ${id}`;
+      } else if (type === 'sofa') {
+        color = '#475569';
+        label = `Sofa ${id}`;
+      } else if (type === 'car') {
+        color = '#0f766e';
+        label = `Car ${id}`;
+      } else {
+        label = `Block ${id}`;
+      }
+
+      const group = buildPropGroup(type, color);
+      group.userData.propId = id;
+      // Offset new dummies slightly so two characters don't spawn directly inside each other
+      if (type === 'dummy') {
+        const dummyCount = propsState.items.filter((i) => i.type === 'dummy').length;
+        group.position.set(0, 0, dummyCount % 2 === 0 ? -0.9 : 0.9);
+        group.rotation.y = dummyCount % 2 === 0 ? 0 : Math.PI;
+      }
+      propsGroup.add(group);
+
+      const item = { id, name: label, type, color, group, pathPoints: [], pathLine: null };
+      propsState.items.push(item);
+      propsState.selectedId = id;
+
+      attachGizmoToSelected();
+      renderPropsList();
+      renderPropInspector();
+      updatePathStatus();
+      requestRender();
+      saveDraftToLocalStorage();
+      showToast(`Added ${label}`);
+    }
+
+    function deleteProp(id) {
+      const idx = propsState.items.findIndex((i) => i.id === id);
+      if (idx === -1) return;
+      const item = propsState.items[idx];
+      if (transformControls && transformControls.object === item.group) {
+        transformControls.detach();
+      }
+      if (item.pathLine) {
+        pathsGroup.remove(item.pathLine);
+        item.pathLine.geometry.dispose();
+        item.pathLine.material.dispose();
+        item.pathLine = null;
+      }
+      propsGroup.remove(item.group);
+      item.group.traverse((child) => {
+        if (child.geometry) child.geometry.dispose();
+        if (child.material) {
+          if (Array.isArray(child.material)) child.material.forEach((m) => m.dispose());
+          else child.material.dispose();
+        }
+      });
+      propsState.items.splice(idx, 1);
+      if (propsState.selectedId === id) {
+        propsState.selectedId = propsState.items.length ? propsState.items[propsState.items.length - 1].id : null;
+      }
+      attachGizmoToSelected();
+      renderPropsList();
+      renderPropInspector();
+      updatePathStatus();
+      requestRender();
+      saveDraftToLocalStorage();
+    }
+
+    function renderPropsList() {
+      elPropsList.innerHTML = '';
+      if (!propsState.items.length) {
+        elPropsList.innerHTML = `<div class="text-[11px] text-slate-400 dark:text-slate-500 text-center py-1.5">No stage objects yet</div>`;
+        return;
+      }
+      propsState.items.forEach((item) => {
+        const isSel = item.id === propsState.selectedId;
+        const row = document.createElement('div');
+        row.className = `flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg cursor-pointer text-[11px] transition ${
+          isSel
+            ? 'bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 font-semibold border border-blue-200 dark:border-blue-800'
+            : 'hover:bg-slate-100 dark:hover:bg-slate-900 text-slate-700 dark:text-slate-300'
+        }`;
+        row.innerHTML = `
+          <div class="flex items-center gap-1.5 truncate">
+            <span class="w-2.5 h-2.5 rounded-full shrink-0 border border-black/20" style="background:${item.color}"></span>
+            <span class="truncate">${item.name}</span>
+          </div>
+          <button type="button" class="text-slate-400 hover:text-red-500 font-bold px-1" title="Delete">&times;</button>
+        `;
+        row.addEventListener('click', (e) => {
+          if (e.target.tagName === 'BUTTON') {
+            deleteProp(item.id);
+            return;
+          }
+          propsState.selectedId = item.id;
+          attachGizmoToSelected();
+          renderPropsList();
+          renderPropInspector();
+          updatePathStatus();
+        });
+        elPropsList.appendChild(row);
+      });
+    }
+    // Click inside 3D viewport to select any blocking object (or add path waypoint when drawing)
+    const raycaster = new THREE.Raycaster();
+    const pointerNdc = new THREE.Vector2();
+    let downPos = { x: 0, y: 0 };
+    elCanvas.addEventListener('pointerdown', (e) => { downPos = { x: e.clientX, y: e.clientY }; });
+    elCanvas.addEventListener('pointerup', (e) => {
+      if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 5) return; // ignore drags
+      const rect = elCanvas.getBoundingClientRect();
+      pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointerNdc, camera);
+
+      // Draw Path mode: click on ground plane to drop a waypoint for the selected object
+      if (animState.drawing) {
+        const sel = propsState.items.find((i) => i.id === propsState.selectedId);
+        if (!sel) {
+          showToast('Select an object first');
+          return;
+        }
+        if (raycaster.ray.intersectPlane(groundPlane, planeHit)) {
+          sel.pathPoints.push([Number(planeHit.x.toFixed(2)), Number(sel.group.position.y.toFixed(2)), Number(planeHit.z.toFixed(2))]);
+          rebuildPathLine(sel);
+          updatePathStatus();
+          saveDraftToLocalStorage();
+          requestRender();
+        }
+        return;
+      }
+
+      if (!propsState.items.length) return;
+      const hits = raycaster.intersectObjects(propsGroup.children, true);
+      if (hits.length > 0) {
+        let obj = hits[0].object;
+        while (obj && !obj.userData.propId) obj = obj.parent;
+        if (obj?.userData.propId) {
+          propsState.selectedId = obj.userData.propId;
+          attachGizmoToSelected();
+          elStagePanel.classList.remove('hidden');
+          renderPropsList();
+          renderPropInspector();
+          updatePathStatus();
+        }
+      }
+    });
+
+    // ---------------------------------------------------------
+    // 7c. Motion Path Drawing, Playback & Low-Res Video Export
+    // ---------------------------------------------------------
+    const elPathStatus = document.getElementById('path-status');
+    const elBtnDrawPath = document.getElementById('btn-draw-path');
+    const elBtnPlayAnim = document.getElementById('btn-play-anim');
+    const elBtnExportVideo = document.getElementById('btn-export-video');
+    const elAnimDuration = document.getElementById('anim-duration');
+    const elAnimFps = document.getElementById('anim-fps');
+    const elAnimLoop = document.getElementById('anim-loop');
+    const elAnimFace = document.getElementById('anim-face');
+    const elCamPreset = document.getElementById('cam-preset');
+    const elCamCustomRow = document.getElementById('cam-custom-row');
+    const elCamStatus = document.getElementById('cam-motion-status');
+
+    function updateCamMotionUI() {
+      const mode = elCamPreset.value;
+      animState.camPreset = mode;
+      elCamCustomRow.classList.toggle('hidden', mode !== 'custom');
+      if (mode === 'custom') {
+        const s = animState.camStart ? 'S✓' : 'S–';
+        const e = animState.camEnd ? 'E✓' : 'E–';
+        elCamStatus.textContent = `${s} ${e}`;
+      } else if (mode === 'none') {
+        elCamStatus.textContent = 'Static';
+      } else {
+        elCamStatus.textContent = 'Preset';
+      }
+    }
+
+    elCamPreset.addEventListener('change', () => {
+      updateCamMotionUI();
+      saveDraftToLocalStorage();
+    });
+
+    document.getElementById('btn-cam-start').addEventListener('click', () => {
+      animState.camStart = {
+        pos: [camera.position.x, camera.position.y, camera.position.z],
+        target: [controls.target.x, controls.target.y, controls.target.z],
+      };
+      updateCamMotionUI();
+      saveDraftToLocalStorage();
+      showToast('Camera Start angle saved');
+    });
+
+    document.getElementById('btn-cam-end').addEventListener('click', () => {
+      animState.camEnd = {
+        pos: [camera.position.x, camera.position.y, camera.position.z],
+        target: [controls.target.x, controls.target.y, controls.target.z],
+      };
+      updateCamMotionUI();
+      saveDraftToLocalStorage();
+      showToast('Camera End angle saved');
+    });
+
+    document.getElementById('btn-cam-clear').addEventListener('click', () => {
+      animState.camStart = null;
+      animState.camEnd = null;
+      updateCamMotionUI();
+      saveDraftToLocalStorage();
+      showToast('Custom camera keyframes cleared');
+    });
+
+    function captureCameraBase() {
+      animState.camBasePos = camera.position.clone();
+      animState.camBaseTarget = controls.target.clone();
+    }
+
+    function restoreCameraBase() {
+      if (animState.camBasePos && animState.camBaseTarget) {
+        camera.position.copy(animState.camBasePos);
+        controls.target.copy(animState.camBaseTarget);
+        controls.update();
+      }
+    }
+
+    function evaluateCamera(t) {
+      const mode = animState.camPreset;
+      if (mode === 'none') return;
+      const clampedT = Math.min(Math.max(t, 0), 1);
+
+      if (mode === 'custom') {
+        if (!animState.camStart || !animState.camEnd) return;
+        const sPos = new THREE.Vector3(...animState.camStart.pos);
+        const ePos = new THREE.Vector3(...animState.camEnd.pos);
+        const sTgt = new THREE.Vector3(...animState.camStart.target);
+        const eTgt = new THREE.Vector3(...animState.camEnd.target);
+        camera.position.lerpVectors(sPos, ePos, clampedT);
+        controls.target.lerpVectors(sTgt, eTgt, clampedT);
+        controls.update();
+        return;
+      }
+
+      if (!animState.camBasePos || !animState.camBaseTarget) return;
+      const basePos = animState.camBasePos;
+      const baseTgt = animState.camBaseTarget;
+      const offset = basePos.clone().sub(baseTgt);
+      const yAxis = new THREE.Vector3(0, 1, 0);
+
+      if (mode === 'orbit-l-90' || mode === 'orbit-r-90' || mode === 'orbit-l-180' || mode === 'orbit-r-180') {
+        const angle = (mode.includes('180') ? Math.PI : Math.PI / 2) * (mode.includes('-l-') ? 1 : -1) * clampedT;
+        offset.applyAxisAngle(yAxis, angle);
+        camera.position.copy(baseTgt).add(offset);
+        controls.target.copy(baseTgt);
+      } else if (mode === 'push-in') {
+        const factor = 1 - 0.55 * clampedT;
+        camera.position.copy(baseTgt).add(offset.multiplyScalar(factor));
+        controls.target.copy(baseTgt);
+      } else if (mode === 'pull-out') {
+        const factor = 1 + 0.85 * clampedT;
+        camera.position.copy(baseTgt).add(offset.multiplyScalar(factor));
+        controls.target.copy(baseTgt);
+      } else if (mode === 'pan-l' || mode === 'pan-r') {
+        const dir = mode === 'pan-l' ? -1 : 1;
+        const right = new THREE.Vector3().subVectors(baseTgt, basePos).normalize().cross(yAxis).normalize();
+        const shift = right.multiplyScalar(dir * 2.2 * (clampedT - 0.5));
+        camera.position.copy(basePos);
+        controls.target.copy(baseTgt).add(shift);
+      } else if (mode === 'crane-up') {
+        camera.position.set(basePos.x, basePos.y + 2.2 * clampedT, basePos.z);
+        controls.target.copy(baseTgt);
+      } else if (mode === 'crane-down') {
+        camera.position.set(basePos.x, Math.max(0.25, basePos.y - 1.8 * clampedT), basePos.z);
+        controls.target.copy(baseTgt);
+      }
+      controls.update();
+    }
+
+    function hasCameraAnimation() {
+      if (animState.camPreset === 'none') return false;
+      if (animState.camPreset === 'custom') return !!(animState.camStart && animState.camEnd);
+      return true;
+    }
+
+    function updatePathStatus() {
+      const sel = propsState.items.find((i) => i.id === propsState.selectedId);
+      const count = sel?.pathPoints?.length || 0;
+      elPathStatus.textContent = `${count} pt${count === 1 ? '' : 's'}`;
+    }
+
+    function rebuildPathLine(item) {
+      if (item.pathLine) {
+        pathsGroup.remove(item.pathLine);
+        item.pathLine.geometry.dispose();
+        item.pathLine.material.dispose();
+        item.pathLine = null;
+      }
+      if (!item.pathPoints || item.pathPoints.length < 2) return;
+      const vecs = item.pathPoints.map((p) => new THREE.Vector3(p[0], p[1] + 0.04, p[2]));
+      const curve = new THREE.CatmullRomCurve3(vecs);
+      const lineGeo = new THREE.BufferGeometry().setFromPoints(curve.getPoints(Math.max(24, vecs.length * 10)));
+      const lineMat = new THREE.LineBasicMaterial({ color: item.color || '#3b82f6' });
+      item.pathLine = new THREE.Line(lineGeo, lineMat);
+      pathsGroup.add(item.pathLine);
+    }
+
+    function evaluatePaths(t) {
+      propsState.items.forEach((item) => {
+        if (!item.pathPoints || item.pathPoints.length < 2) return;
+        const vecs = item.pathPoints.map((p) => new THREE.Vector3(p[0], p[1], p[2]));
+        const curve = new THREE.CatmullRomCurve3(vecs);
+        const clampedT = Math.min(Math.max(t, 0), 1);
+        const pos = curve.getPointAt(clampedT);
+        item.group.position.copy(pos);
+        if (animState.facePath) {
+          const tangent = curve.getTangentAt(clampedT);
+          item.group.rotation.y = Math.atan2(tangent.x, tangent.z);
+        }
+      });
+    }
+
+    function setDrawMode(enabled) {
+      animState.drawing = enabled;
+      controls.enabled = !enabled;
+      elCanvas.style.cursor = enabled ? 'crosshair' : 'default';
+      elBtnDrawPath.textContent = enabled ? 'Stop Drawing' : 'Draw Path';
+      elBtnDrawPath.className = enabled
+        ? 'px-2 py-1 text-[10px] font-semibold rounded-lg bg-amber-500 hover:bg-amber-600 text-white transition'
+        : 'px-2 py-1 text-[10px] font-semibold rounded-lg bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 transition';
+      if (enabled) showToast('Click ground plane to add path waypoints');
+    }
+
+    function stopPlayback() {
+      animState.playing = false;
+      if (animState.rafId) {
+        cancelAnimationFrame(animState.rafId);
+        animState.rafId = null;
+      }
+      restoreCameraBase();
+      elBtnPlayAnim.textContent = 'Play';
+      renderScene();
+    }
+
+    function startPlayback() {
+      const hasAnyPath = propsState.items.some((i) => i.pathPoints && i.pathPoints.length >= 2);
+      if (!hasAnyPath && !hasCameraAnimation()) {
+        showToast('Draw a path or choose a Camera Motion first');
+        return;
+      }
+      if (animState.drawing) setDrawMode(false);
+      captureCameraBase();
+      animState.duration = Math.max(0.5, parseFloat(elAnimDuration.value) || 4);
+      animState.loop = elAnimLoop.checked;
+      animState.facePath = elAnimFace.checked;
+      animState.playing = true;
+      animState.startTime = performance.now();
+      elBtnPlayAnim.textContent = 'Stop';
+
+      function tick(now) {
+        if (!animState.playing) return;
+        const elapsed = (now - animState.startTime) / 1000;
+        let t = elapsed / animState.duration;
+        if (t >= 1) {
+          if (animState.loop && !animState.recording) {
+            animState.startTime = now;
+            t = 0;
+          } else {
+            t = 1;
+            evaluatePaths(t);
+            evaluateCamera(t);
+            renderScene();
+            stopPlayback();
+            return;
+          }
+        }
+        evaluatePaths(t);
+        evaluateCamera(t);
+        renderScene();
+        animState.rafId = requestAnimationFrame(tick);
+      }
+      animState.rafId = requestAnimationFrame(tick);
+    }
+
+    elBtnDrawPath.addEventListener('click', () => {
+      if (!propsState.items.find((i) => i.id === propsState.selectedId)) {
+        showToast('Select an object first');
+        return;
+      }
+      if (animState.playing) stopPlayback();
+      setDrawMode(!animState.drawing);
+    });
+
+    document.getElementById('btn-clear-path').addEventListener('click', () => {
+      const sel = propsState.items.find((i) => i.id === propsState.selectedId);
+      if (!sel) return;
+      sel.pathPoints = [];
+      rebuildPathLine(sel);
+      updatePathStatus();
+      saveDraftToLocalStorage();
+      requestRender();
+      showToast(`Cleared path for ${sel.name}`);
+    });
+
+    elBtnPlayAnim.addEventListener('click', () => {
+      if (animState.playing) stopPlayback();
+      else startPlayback();
+    });
+
+    elBtnExportVideo.addEventListener('click', () => {
+      const hasAnyPath = propsState.items.some((i) => i.pathPoints && i.pathPoints.length >= 2);
+      if (!hasAnyPath && !hasCameraAnimation()) {
+        showToast('Draw a path or choose a Camera Motion first');
+        return;
+      }
+      if (typeof MediaRecorder === 'undefined') {
+        showToast('Video recording is not supported in this browser');
+        return;
+      }
+      if (animState.drawing) setDrawMode(false);
+      if (animState.playing) stopPlayback();
+      captureCameraBase();
+
+      const fps = parseInt(elAnimFps.value, 10) || 15;
+      const durationMs = Math.max(500, (parseFloat(elAnimDuration.value) || 4) * 1000);
+      animState.duration = durationMs / 1000;
+      animState.facePath = elAnimFace.checked;
+      animState.recording = true;
+
+      // Hide gizmo and path lines during recording
+      const wasGizmoVis = transformControls ? transformControls.visible : false;
+      const wasPathsVis = pathsGroup.visible;
+      if (transformControls) transformControls.visible = false;
+      pathsGroup.visible = false;
+
+      // Pick best lightweight codec (prefer MP4 when supported, else WebM)
+      let mimeType = 'video/webm';
+      let ext = 'webm';
+      if (MediaRecorder.isTypeSupported('video/mp4')) {
+        mimeType = 'video/mp4';
+        ext = 'mp4';
+      } else if (MediaRecorder.isTypeSupported('video/webm;codecs=vp8')) {
+        mimeType = 'video/webm;codecs=vp8';
+      }
+
+      // Offscreen canvas cropped to the active frame boundary (low-res reference friendly)
+      const glCanvas = renderer.domElement;
+      const rect = elContainer.getBoundingClientRect();
+      const scaleX = glCanvas.width / rect.width;
+      const scaleY = glCanvas.height / rect.height;
+      const sx = state.showFrameOverlay ? Math.max(0, Math.round(state.crop.x * scaleX)) : 0;
+      const sy = state.showFrameOverlay ? Math.max(0, Math.round(state.crop.y * scaleY)) : 0;
+      const sw = state.showFrameOverlay ? Math.max(2, Math.min(glCanvas.width - sx, Math.round(state.crop.w * scaleX))) : glCanvas.width;
+      const sh = state.showFrameOverlay ? Math.max(2, Math.min(glCanvas.height - sy, Math.round(state.crop.h * scaleY))) : glCanvas.height;
+
+      const recCanvas = document.createElement('canvas');
+      recCanvas.width = sw % 2 === 0 ? sw : sw - 1;
+      recCanvas.height = sh % 2 === 0 ? sh : sh - 1;
+      const recCtx = recCanvas.getContext('2d');
+
+      const stream = recCanvas.captureStream(fps);
+      const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 1200000 });
+      const chunks = [];
+
+      recorder.ondataavailable = (ev) => {
+        if (ev.data && ev.data.size > 0) chunks.push(ev.data);
+      };
+      recorder.onstop = () => {
+        animState.recording = false;
+        restoreCameraBase();
+        if (transformControls) transformControls.visible = wasGizmoVis;
+        pathsGroup.visible = wasPathsVis;
+        elBtnExportVideo.disabled = false;
+        elBtnExportVideo.textContent = 'Export Video';
+        requestRender();
+
+        const blob = new Blob(chunks, { type: mimeType });
+        const safeTitle = (elSheetTitle.value || 'storyboard_anim').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'storyboard_anim';
+        const link = document.createElement('a');
+        link.download = `${safeTitle}.${ext}`;
+        link.href = URL.createObjectURL(blob);
+        link.click();
+        URL.revokeObjectURL(link.href);
+        showToast(`Exported ${safeTitle}.${ext}`);
+      };
+
+      elBtnExportVideo.disabled = true;
+      elBtnExportVideo.textContent = 'Recording...';
+      showToast(`Recording ${animState.duration}s reference video (${ext.toUpperCase()})...`);
+
+      const startTime = performance.now();
+      recorder.start();
+
+      function recordTick(now) {
+        const t = Math.min(1, (now - startTime) / durationMs);
+        evaluatePaths(t);
+        evaluateCamera(t);
+        renderScene();
+        recCtx.drawImage(glCanvas, sx, sy, sw, sh, 0, 0, recCanvas.width, recCanvas.height);
+        if (t < 1 && animState.recording) {
+          requestAnimationFrame(recordTick);
+        } else {
+          recorder.stop();
+        }
+      }
+      requestAnimationFrame(recordTick);
+    });
+
+    function renderPropInspector() {
+      const item = propsState.items.find((i) => i.id === propsState.selectedId);
+      if (!item) {
+        elPropInspector.innerHTML = `<p class="text-slate-400 dark:text-slate-500 text-center py-1">Add or click an object in the viewport to edit.</p>`;
+        return;
+      }
+      const g = item.group;
+      const degY = Math.round(((g.rotation.y * 180) / Math.PI) % 360);
+      const r2 = (n) => Number(n.toFixed(2));
+
+      elPropInspector.innerHTML = `
+        <div class="flex items-center gap-1.5">
+          <input id="pi-name" type="text" value="${item.name}" class="flex-1 px-1.5 py-0.5 rounded bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-[11px] font-medium focus:outline-none focus:ring-1 focus:ring-blue-500" />
+          <input id="pi-color" type="color" value="${item.color}" title="Object color" class="w-7 h-6 rounded border border-slate-300 dark:border-slate-700 cursor-pointer bg-transparent" />
+        </div>
+        <div class="grid grid-cols-3 gap-1">
+          <label class="text-[10px] text-slate-500">Pos X<input id="pi-px" type="number" step="0.1" value="${r2(g.position.x)}" class="w-full mt-0.5 px-1 py-0.5 rounded bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-[10px]" /></label>
+          <label class="text-[10px] text-slate-500">Pos Y<input id="pi-py" type="number" step="0.1" value="${r2(g.position.y)}" class="w-full mt-0.5 px-1 py-0.5 rounded bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-[10px]" /></label>
+          <label class="text-[10px] text-slate-500">Pos Z<input id="pi-pz" type="number" step="0.1" value="${r2(g.position.z)}" class="w-full mt-0.5 px-1 py-0.5 rounded bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-[10px]" /></label>
+        </div>
+        <div class="grid grid-cols-3 gap-1">
+          <label class="text-[10px] text-slate-500">Scale X<input id="pi-sx" type="number" step="0.1" min="0.1" value="${r2(g.scale.x)}" class="w-full mt-0.5 px-1 py-0.5 rounded bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-[10px]" /></label>
+          <label class="text-[10px] text-slate-500">Scale Y<input id="pi-sy" type="number" step="0.1" min="0.1" value="${r2(g.scale.y)}" class="w-full mt-0.5 px-1 py-0.5 rounded bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-[10px]" /></label>
+          <label class="text-[10px] text-slate-500">Scale Z<input id="pi-sz" type="number" step="0.1" min="0.1" value="${r2(g.scale.z)}" class="w-full mt-0.5 px-1 py-0.5 rounded bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-[10px]" /></label>
+        </div>
+        <div>
+          <span class="text-[10px] text-slate-500 block">Rotation Y (${degY}°)</span>
+          <input id="pi-ry" type="range" min="-180" max="180" step="1" value="${degY}" class="w-full accent-blue-600 cursor-pointer" />
+        </div>
+      `;
+
+      document.getElementById('pi-name').addEventListener('input', (e) => {
+        item.name = e.target.value;
+        renderPropsList();
+        saveDraftToLocalStorage();
+      });
+      document.getElementById('pi-color').addEventListener('input', (e) => {
+        item.color = e.target.value;
+        setGroupColor(item.group, item.color);
+        renderPropsList();
+        requestRender();
+        saveDraftToLocalStorage();
+      });
+      const bindNum = (id, fn) => {
+        document.getElementById(id).addEventListener('input', (e) => {
+          const val = parseFloat(e.target.value);
+          if (!Number.isNaN(val)) {
+            fn(val);
+            requestRender();
+            saveDraftToLocalStorage();
+          }
+        });
+      };
+      bindNum('pi-px', (v) => { g.position.x = v; });
+      bindNum('pi-py', (v) => { g.position.y = v; });
+      bindNum('pi-pz', (v) => { g.position.z = v; });
+      bindNum('pi-sx', (v) => { g.scale.x = Math.max(0.1, v); });
+      bindNum('pi-sy', (v) => { g.scale.y = Math.max(0.1, v); });
+      bindNum('pi-sz', (v) => { g.scale.z = Math.max(0.1, v); });
+
+      document.getElementById('pi-ry').addEventListener('input', (e) => {
+        const deg = parseFloat(e.target.value) || 0;
+        g.rotation.y = (deg * Math.PI) / 180;
+        e.target.previousElementSibling.textContent = `Rotation Y (${Math.round(deg)}°)`;
+        requestRender();
+        saveDraftToLocalStorage();
+      });
+    }
+
+    elBtnStage.addEventListener('click', () => {
+      elStagePanel.classList.toggle('hidden');
+      const isOpen = !elStagePanel.classList.contains('hidden');
+      elBtnStage.classList.toggle('bg-blue-50', isOpen);
+      elBtnStage.classList.toggle('text-blue-700', isOpen);
+      elBtnStage.classList.toggle('border-blue-200', isOpen);
+      elBtnStage.classList.toggle('dark:bg-blue-950/60', isOpen);
+      elBtnStage.classList.toggle('dark:text-blue-300', isOpen);
+      elBtnStage.classList.toggle('dark:border-blue-800', isOpen);
+    });
+    document.getElementById('btn-close-stage').addEventListener('click', () => {
+      elStagePanel.classList.add('hidden');
+    });
+    document.querySelectorAll('[data-add-prop]').forEach((btn) => {
+      btn.addEventListener('click', () => addProp(btn.dataset.addProp));
+    });
+
+    // Gizmo Mode Switcher (Move / Rotate / Scale) + G / R / S keyboard shortcuts
+    function setGizmoMode(mode) {
+      if (!transformControls) return;
+      transformControls.setMode(mode);
+      document.querySelectorAll('.gizmo-btn').forEach((b) => {
+        const active = b.dataset.gizmoMode === mode;
+        b.className = active
+          ? 'gizmo-btn px-2 py-0.5 text-[10px] font-semibold rounded bg-blue-600 text-white transition'
+          : 'gizmo-btn px-2 py-0.5 text-[10px] font-semibold rounded bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-700 transition';
+      });
+      requestRender();
+    }
+    document.querySelectorAll('.gizmo-btn').forEach((btn) => {
+      btn.addEventListener('click', () => setGizmoMode(btn.dataset.gizmoMode));
+    });
+    window.addEventListener('keydown', (e) => {
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+      const k = e.key.toLowerCase();
+      if (k === 'g') setGizmoMode('translate');
+      else if (k === 'r') setGizmoMode('rotate');
+      else if (k === 's') setGizmoMode('scale');
+      else if (k === 'escape' && transformControls) {
+        transformControls.detach();
+        propsState.selectedId = null;
+        renderPropsList();
+        renderPropInspector();
+        requestRender();
+      }
+    });
+
+    // ---------------------------------------------------------
+    // 8. Storyboard Slots & Cropped Frame Capture
+    // ---------------------------------------------------------
+    function setFrameImage(idx, dataUrl, sourceLabel) {
+      if (idx < 0 || idx >= state.frames.length) return;
+      state.frames[idx].image = dataUrl;
+
+      let nextIdx = state.frames.findIndex((f, i) => i > idx && !f.image);
+      if (nextIdx === -1) nextIdx = state.frames.findIndex((f) => !f.image);
+      if (nextIdx !== -1) state.selectedIndex = nextIdx;
+
+      renderFramesGrid();
+      updateActiveBadge();
+      showToast(`${sourceLabel} → Frame #${idx + 1}`);
+    }
+
+    function loadImageFileIntoFrame(file, idx) {
+      if (!file || !file.type.startsWith('image/')) {
+        showToast('Please select a valid image file');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        setFrameImage(idx, e.target.result, 'Image loaded');
+      };
+      reader.onerror = () => {
+        showToast('Failed to read image file');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // Paste image from clipboard directly into the selected frame (Ctrl+V / Cmd+V)
+    document.addEventListener('paste', (e) => {
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      for (const item of items) {
+        if (item.type.startsWith('image/')) {
+          e.preventDefault();
+          const file = item.getAsFile();
+          if (file) {
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+              setFrameImage(state.selectedIndex, ev.target.result, 'Pasted image');
+            };
+            reader.readAsDataURL(file);
+          }
+          return;
+        }
+      }
+    });
+
+    function updateActiveBadge() {
+      elActiveBadge.textContent = `Next Capture: Frame #${state.selectedIndex + 1}`;
+    }
+
+    function renderFramesGrid() {
+      elFramesGrid.className = 'grid gap-2.5';
+      if (state.columns === 2) elFramesGrid.classList.add('grid-cols-2');
+      else if (state.columns === 3) elFramesGrid.classList.add('grid-cols-3');
+      else if (state.columns === 4) elFramesGrid.classList.add('grid-cols-4');
+
+      elFramesGrid.innerHTML = '';
+
+      state.frames.forEach((frame, idx) => {
+        const isSelected = idx === state.selectedIndex;
+        const card = document.createElement('div');
+        card.className = `rounded-xl border transition overflow-hidden flex flex-col bg-slate-50 dark:bg-slate-950 cursor-pointer ${
+          isSelected
+            ? 'border-blue-600 ring-2 ring-blue-500/30'
+            : 'border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-600'
+        }`;
+
+        card.addEventListener('click', (e) => {
+          if (['INPUT', 'SELECT', 'BUTTON', 'LABEL'].includes(e.target.tagName)) return;
+          state.selectedIndex = idx;
+          renderFramesGrid();
+          updateActiveBadge();
+        });
+
+        // Allow dropping an image file directly onto a frame card
+        card.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          card.classList.add('ring-2', 'ring-blue-500');
+        });
+        card.addEventListener('dragleave', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (!isSelected) card.classList.remove('ring-2', 'ring-blue-500');
+        });
+        card.addEventListener('drop', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (!isSelected) card.classList.remove('ring-2', 'ring-blue-500');
+          const file = e.dataTransfer?.files?.[0];
+          if (file && file.type.startsWith('image/')) {
+            loadImageFileIntoFrame(file, idx);
+          }
+        });
+
+        const head = document.createElement('div');
+        head.className = 'flex items-center justify-between px-2 py-1 text-[10px] font-semibold bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800';
+        head.innerHTML = `<span class="${isSelected ? 'text-blue-600 dark:text-blue-400' : 'text-slate-600 dark:text-slate-400'}">FRAME #${idx + 1}</span>`;
+
+        const headActions = document.createElement('div');
+        headActions.className = 'flex items-center gap-1';
+
+        const uploadLabel = document.createElement('label');
+        uploadLabel.title = 'Load image file into this frame';
+        uploadLabel.className = 'cursor-pointer text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 px-1 transition';
+        uploadLabel.innerHTML = `<svg class="w-3 h-3 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 12V4m0 0l-3 3m3-3l3 3"/></svg>`;
+        const fileInput = document.createElement('input');
+        fileInput.type = 'file';
+        fileInput.accept = 'image/*';
+        fileInput.className = 'hidden';
+        fileInput.addEventListener('change', (e) => {
+          const file = e.target.files?.[0];
+          if (file) loadImageFileIntoFrame(file, idx);
+          e.target.value = '';
+        });
+        uploadLabel.appendChild(fileInput);
+        headActions.appendChild(uploadLabel);
+
+        if (frame.image) {
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.title = 'Clear frame';
+          delBtn.className = 'text-slate-400 hover:text-red-500 font-bold px-1';
+          delBtn.textContent = '×';
+          delBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            state.frames[idx].image = null;
+            state.selectedIndex = idx;
+            renderFramesGrid();
+            updateActiveBadge();
+          });
+          headActions.appendChild(delBtn);
+        }
+
+        head.appendChild(headActions);
+
+        const preview = document.createElement('div');
+        preview.className = 'relative aspect-video w-full bg-slate-200/70 dark:bg-slate-800/70 flex items-center justify-center overflow-hidden';
+        if (frame.image) {
+          const img = document.createElement('img');
+          img.src = frame.image;
+          img.alt = `Frame ${idx + 1}`;
+          img.className = 'w-full h-full object-contain bg-slate-900';
+          preview.appendChild(img);
+        } else {
+          preview.innerHTML = `<span class="text-[10px] text-slate-400 dark:text-slate-500">Empty</span>`;
+        }
+
+        const meta = document.createElement('div');
+        meta.className = 'p-1.5 space-y-1 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800';
+
+        const angleSel = document.createElement('select');
+        angleSel.className = 'w-full text-[10px] px-1.5 py-0.5 rounded bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-1 focus:ring-blue-500';
+        SHOT_ANGLES.forEach((a) => {
+          const opt = document.createElement('option');
+          opt.value = a;
+          opt.textContent = a || 'Shot angle...';
+          if (frame.angle === a) opt.selected = true;
+          angleSel.appendChild(opt);
+        });
+        angleSel.addEventListener('change', (e) => {
+          state.frames[idx].angle = e.target.value;
+        });
+
+        const captionInput = document.createElement('input');
+        captionInput.type = 'text';
+        captionInput.placeholder = 'Scene note...';
+        captionInput.value = frame.caption;
+        captionInput.className = 'w-full text-[10px] px-1.5 py-0.5 rounded bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-blue-500';
+        captionInput.addEventListener('input', (e) => {
+          state.frames[idx].caption = e.target.value;
+        });
+
+        meta.appendChild(angleSel);
+        meta.appendChild(captionInput);
+
+        card.appendChild(head);
+        card.appendChild(preview);
+        card.appendChild(meta);
+        elFramesGrid.appendChild(card);
+      });
+    }
+
+    function captureCurrentFrame() {
+      // Temporarily hide the 3D gizmo so axis arrows never appear in captured storyboard frames
+      const wasGizmoVisible = transformControls ? transformControls.visible : false;
+      if (transformControls) transformControls.visible = false;
+      renderScene();
+      const glCanvas = renderer.domElement;
+      let dataUrl;
+
+      if (state.showFrameOverlay) {
+        // Crop precisely to the pixel region inside the framing boundary
+        const rect = elContainer.getBoundingClientRect();
+        const scaleX = glCanvas.width / rect.width;
+        const scaleY = glCanvas.height / rect.height;
+
+        const sx = Math.max(0, Math.round(state.crop.x * scaleX));
+        const sy = Math.max(0, Math.round(state.crop.y * scaleY));
+        const sw = Math.max(1, Math.min(glCanvas.width - sx, Math.round(state.crop.w * scaleX)));
+        const sh = Math.max(1, Math.min(glCanvas.height - sy, Math.round(state.crop.h * scaleY)));
+
+        const cropCanvas = document.createElement('canvas');
+        cropCanvas.width = sw;
+        cropCanvas.height = sh;
+        const ctx = cropCanvas.getContext('2d');
+        ctx.drawImage(glCanvas, sx, sy, sw, sh, 0, 0, sw, sh);
+        dataUrl = cropCanvas.toDataURL('image/png');
+      } else {
+        dataUrl = glCanvas.toDataURL('image/png');
+      }
+
+      if (transformControls) transformControls.visible = wasGizmoVisible;
+      requestRender();
+
+      const capturedIdx = state.selectedIndex;
+      setFrameImage(capturedIdx, dataUrl, 'Captured frame');
+    }
+
+    document.getElementById('btn-capture').addEventListener('click', captureCurrentFrame);
+
+    elSelectFrames.addEventListener('change', () => {
+      state.frameCount = parseInt(elSelectFrames.value, 10);
+      syncFramesArray();
+      renderFramesGrid();
+      updateActiveBadge();
+    });
+
+    elSelectCols.addEventListener('change', () => {
+      state.columns = parseInt(elSelectCols.value, 10);
+      renderFramesGrid();
+    });
+
+    document.getElementById('btn-clear-all').addEventListener('click', () => {
+      state.frames = Array.from({ length: state.frameCount }, () => ({
+        image: null,
+        angle: '',
+        caption: '',
+      }));
+      state.selectedIndex = 0;
+      renderFramesGrid();
+      updateActiveBadge();
+      showToast('All frames cleared');
+    });
+
+    elJpegQuality.addEventListener('input', () => {
+      elJpegQualityVal.textContent = `${elJpegQuality.value}%`;
+    });
+
+    // ---------------------------------------------------------
+    // 9. Export Storyboard Sheet (PNG / JPEG)
+    // ---------------------------------------------------------
+    function loadImage(src) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = src;
+      });
+    }
+
+    async function exportStoryboard(format) {
+      if (!state.frames.some((f) => f.image)) {
+        showToast('Capture at least one frame before exporting');
+        return;
+      }
+
+      const cols = state.columns;
+      const rows = Math.ceil(state.frameCount / cols);
+      const cellW = 480;
+      const cellImgH = 270;
+      const cellHeaderH = 28;
+      const cellFooterH = 44;
+      const cellH = cellHeaderH + cellImgH + cellFooterH;
+      const pad = 28;
+      const gap = 18;
+      const titleH = 56;
+
+      const totalW = pad * 2 + cols * cellW + (cols - 1) * gap;
+      const totalH = pad * 2 + titleH + rows * cellH + (rows - 1) * gap;
+
+      const off = document.createElement('canvas');
+      off.width = totalW;
+      off.height = totalH;
+      const ctx = off.getContext('2d');
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, totalW, totalH);
+
+      const title = (elSheetTitle.value || 'Storyboard Sheet').trim();
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 26px Inter, system-ui, sans-serif';
+      ctx.fillText(title, pad, pad + 26);
+
+      ctx.fillStyle = '#64748b';
+      ctx.font = '13px Inter, system-ui, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText(`${state.frameCount} Frames  •  ${new Date().toLocaleDateString()}`, totalW - pad, pad + 24);
+      ctx.textAlign = 'left';
+
+      for (let i = 0; i < state.frameCount; i++) {
+        const col = i % cols;
+        const row = Math.floor(i / cols);
+        const x = pad + col * (cellW + gap);
+        const y = pad + titleH + row * (cellH + gap);
+        const frame = state.frames[i];
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(x, y, cellW, cellH);
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x, y, cellW, cellH);
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 13px Inter, system-ui, sans-serif';
+        ctx.fillText(`FRAME ${i + 1}`, x + 10, y + 19);
+
+        if (frame.angle) {
+          ctx.fillStyle = '#2563eb';
+          ctx.font = '600 12px Inter, system-ui, sans-serif';
+          ctx.textAlign = 'right';
+          ctx.fillText(frame.angle.toUpperCase(), x + cellW - 10, y + 19);
+          ctx.textAlign = 'left';
+        }
+
+        const imgY = y + cellHeaderH;
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(x + 1, imgY, cellW - 2, cellImgH);
+
+        if (frame.image) {
+          const img = await loadImage(frame.image);
+          if (img) {
+            // Contain-fit so the full cropped frame (even vertical/square) is preserved cleanly
+            const scale = Math.min((cellW - 2) / img.width, cellImgH / img.height);
+            const dw = img.width * scale;
+            const dh = img.height * scale;
+            const dx = x + 1 + ((cellW - 2) - dw) / 2;
+            const dy = imgY + (cellImgH - dh) / 2;
+            ctx.drawImage(img, dx, dy, dw, dh);
+          }
+        } else {
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '14px Inter, system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('Empty Frame', x + cellW / 2, imgY + cellImgH / 2 + 5);
+          ctx.textAlign = 'left';
+        }
+
+        ctx.fillStyle = '#334155';
+        ctx.font = '13px Inter, system-ui, sans-serif';
+        const note = (frame.caption || '').trim();
+        if (note) {
+          const maxTextW = cellW - 20;
+          let display = note;
+          while (ctx.measureText(display).width > maxTextW && display.length > 3) {
+            display = display.slice(0, -1);
+          }
+          if (display !== note) display = display.trimEnd() + '…';
+          ctx.fillText(display, x + 10, imgY + cellImgH + 26);
+        }
+      }
+
+      const safeTitle = title.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'storyboard';
+      const mime = format === 'jpeg' ? 'image/jpeg' : 'image/png';
+      const quality = format === 'jpeg' ? parseInt(elJpegQuality.value, 10) / 100 : undefined;
+      const ext = format === 'jpeg' ? 'jpg' : 'png';
+
+      const link = document.createElement('a');
+      link.download = `${safeTitle}.${ext}`;
+      link.href = off.toDataURL(mime, quality);
+      link.click();
+      showToast(`Exported ${safeTitle}.${ext}`);
+    }
+
+    document.getElementById('btn-export-png').addEventListener('click', () => exportStoryboard('png'));
+    document.getElementById('btn-export-jpg').addEventListener('click', () => exportStoryboard('jpeg'));
+
+    const AI_VIDEO_PROMPT = `Strictly follow the attached storyboard sheet sequentially from Frame 1 to the final frame. Match every panel's exact camera angle, shot distance (e.g., wide, medium, close-up, extreme close-up, low/high angle), subject placement, and framing composition. Execute clean, deliberate camera cuts corresponding to each numbered panel in order. Do not invent extra angles, omit frames, or alter the specified perspective and aspect ratio. Maintain consistent subject identity, proportions, lighting, and environment across all cuts.`;
+
+    document.getElementById('btn-copy-prompt').addEventListener('click', () => {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = AI_VIDEO_PROMPT;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        ta.style.top = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('AI video prompt copied to clipboard!');
+      } catch (err) {
+        console.error('Clipboard copy failed:', err);
+        showToast('Could not copy prompt');
+      }
+    });
+
+    // ---------------------------------------------------------
+    // 10. Boot Application Safely
+    // ---------------------------------------------------------
+    // 9b. Project Save / Load (.json) & Lightweight LocalStorage
+    // ---------------------------------------------------------
+    const DRAFT_STORAGE_KEY = 'sb-creator-draft-v1';
+
+    function serializeProject() {
+      return {
+        version: 1,
+        title: elSheetTitle.value || 'Untitled Storyboard',
+        frameCount: state.frameCount,
+        columns: state.columns,
+        aspectKey: state.aspectKey,
+        camera: {
+          pos: [camera.position.x, camera.position.y, camera.position.z],
+          target: [controls.target.x, controls.target.y, controls.target.z],
+        },
+        cameraMotion: {
+          preset: animState.camPreset,
+          start: animState.camStart,
+          end: animState.camEnd,
+        },
+        props: propsState.items.map((item) => ({
+          type: item.type,
+          name: item.name,
+          color: item.color,
+          pos: [item.group.position.x, item.group.position.y, item.group.position.z],
+          rot: [item.group.rotation.x, item.group.rotation.y, item.group.rotation.z],
+          scale: [item.group.scale.x, item.group.scale.y, item.group.scale.z],
+          pathPoints: item.pathPoints || [],
+        })),
+        framesMeta: state.frames.map((f) => ({ angle: f.angle, caption: f.caption })),
+      };
+    }
+
+    function saveDraftToLocalStorage() {
+      try {
+        localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(serializeProject()));
+      } catch (e) {
+        // Ignore quota errors gracefully
+      }
+    }
+
+    function applyProjectData(data, showNotification = true) {
+      if (!data || typeof data !== 'object') return;
+      // Clear existing props
+      while (propsState.items.length > 0) {
+        deleteProp(propsState.items[0].id);
+      }
+      if (data.title) elSheetTitle.value = data.title;
+      if (data.frameCount) {
+        state.frameCount = data.frameCount;
+        elSelectFrames.value = String(data.frameCount);
+      }
+      if (data.columns) {
+        state.columns = data.columns;
+        elSelectCols.value = String(data.columns);
+      }
+      if (data.aspectKey && ASPECT_MAP.hasOwnProperty(data.aspectKey)) {
+        state.aspectKey = data.aspectKey;
+        elSelectAspect.value = data.aspectKey;
+        centerCropBoxForAspect(data.aspectKey);
+      }
+      syncFramesArray();
+      if (Array.isArray(data.framesMeta)) {
+        data.framesMeta.forEach((m, i) => {
+          if (state.frames[i]) {
+            state.frames[i].angle = m.angle || '';
+            state.frames[i].caption = m.caption || '';
+          }
+        });
+      }
+      if (Array.isArray(data.props)) {
+        data.props.forEach((p) => {
+          const id = propsState.nextId++;
+          const group = buildPropGroup(p.type || 'block', p.color || '#64748b');
+          group.userData.propId = id;
+          if (Array.isArray(p.pos)) group.position.set(p.pos[0], p.pos[1], p.pos[2]);
+          if (Array.isArray(p.rot)) group.rotation.set(p.rot[0], p.rot[1], p.rot[2]);
+          if (Array.isArray(p.scale)) group.scale.set(p.scale[0], p.scale[1], p.scale[2]);
+          propsGroup.add(group);
+          const item = { id, name: p.name || p.type, type: p.type, color: p.color || '#64748b', group, pathPoints: Array.isArray(p.pathPoints) ? p.pathPoints : [], pathLine: null };
+          propsState.items.push(item);
+          if (item.pathPoints.length >= 2) rebuildPathLine(item);
+        });
+      }
+      if (data.camera?.pos && data.camera?.target) {
+        camera.position.set(data.camera.pos[0], data.camera.pos[1], data.camera.pos[2]);
+        controls.target.set(data.camera.target[0], data.camera.target[1], data.camera.target[2]);
+        controls.update();
+      }
+      if (data.cameraMotion) {
+        animState.camPreset = data.cameraMotion.preset || 'none';
+        animState.camStart = data.cameraMotion.start || null;
+        animState.camEnd = data.cameraMotion.end || null;
+        elCamPreset.value = animState.camPreset;
+        updateCamMotionUI();
+      }
+      renderPropsList();
+      renderPropInspector();
+      updatePathStatus();
+      renderFramesGrid();
+      updateActiveBadge();
+      requestRender();
+      if (showNotification) showToast('Project loaded!');
+    }
+
+    document.getElementById('btn-save-project').addEventListener('click', () => {
+      const payload = serializeProject();
+      saveDraftToLocalStorage();
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const safeTitle = (elSheetTitle.value || 'storyboard_project').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'storyboard_project';
+      const link = document.createElement('a');
+      link.download = `${safeTitle}.json`;
+      link.href = URL.createObjectURL(blob);
+      link.click();
+      URL.revokeObjectURL(link.href);
+      showToast(`Saved ${safeTitle}.json`);
+    });
+
+    document.getElementById('project-file-input').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const data = JSON.parse(ev.target.result);
+          applyProjectData(data, true);
+          saveDraftToLocalStorage();
+        } catch (err) {
+          showToast('Invalid project JSON file');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    // ---------------------------------------------------------
+    // 10. Boot Application Safely
+    // ---------------------------------------------------------
+    try {
+      initThree();
+      updateSceneBackground();
+      renderPropsList();
+      renderPropInspector();
+      updateCamMotionUI();
+      renderFramesGrid();
+      updateActiveBadge();
+      resizeViewport();
+      // Restore last lightweight scene setup from localStorage if present
+      const savedDraft = localStorage.getItem(DRAFT_STORAGE_KEY);
+      if (savedDraft) {
+        try {
+          applyProjectData(JSON.parse(savedDraft), false);
+        } catch (e) {}
+      }
+    } catch (err) {
+      console.error('Initialization error:', err);
+      elLoadingText.textContent = 'WebGL Error: Could not initialize 3D viewport.';
+      elLoading.classList.remove('hidden');
+    }
+  </script>
+</body>
+</html>
